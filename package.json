@@ -1,53 +1,58 @@
 {
-    "name": "@cregis-kit/openplatform-webkit",
-    "version": "1.0.5",
-    "description": "Cregis OpenPlatform Web SDK - iframe embedded authorization and message communication",
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/ZoranWong/custody-openplatfrom.git"
-    },
-    "main": "dist/index.js",
-    "module": "dist/index.esm.js",
-    "types": "dist/index.d.ts",
-    "files": [
-        "dist"
-    ],
-    "publishConfig": {
-        "access": "public"
-    },
-    "scripts": {
-        "dev": "vite --port 4000",
-        "build": "vite build",
-        "test": "vitest",
-        "test:run": "vitest run",
-        "lint": "eslint src --ext .ts",
-        "typecheck": "tsc --noEmit"
-    },
-    "keywords": [
-        "cregis",
-        "custody",
-        "sdk",
-        "authorization",
-        "iframe"
-    ],
-    "author": "Cregis",
-    "license": "MIT",
-    "devDependencies": {
-        "@types/node": "^20.0.0",
-        "@typescript-eslint/eslint-plugin": "^6.0.0",
-        "@typescript-eslint/parser": "^6.0.0",
-        "eslint": "^8.0.0",
-        "jsdom": "^28.1.0",
-        "typescript": "^5.0.0",
-        "vite": "^5.0.0",
-        "vite-plugin-dts": "^4.5.4",
-        "vitest": "^1.0.0"
-    },
-    "dependencies": {
-        "crypto-js": "^4.2.0",
-        "js-md5": "^0.8.3",
-        "md5": "^2.3.0",
-        "sealx-sdk": "^1.0.26"
-    },
-    "peerDependenciesMeta": {}
+  "name": "@cregis-kit/openplatform-webkit",
+  "version": "1.0.5",
+  "description": "Cregis OpenPlatform Web SDK - iframe embedded authorization and message communication",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ZoranWong/custody-openplatfrom.git"
+  },
+  "main": "dist/index.js",
+  "module": "dist/index.esm.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "dev": "vite --port 4000",
+    "build": "vite build",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "lint": "eslint src --ext .ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "cregis",
+    "custody",
+    "sdk",
+    "authorization",
+    "iframe"
+  ],
+  "author": "Cregis",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "jsdom": "^28.1.0",
+    "typescript": "^5.0.0",
+    "vite": "^5.0.0",
+    "vite-plugin-dts": "^4.5.4",
+    "vitest": "^3.2.6"
+  },
+  "dependencies": {
+    "crypto-js": "^4.2.0",
+    "js-md5": "^0.8.3",
+    "md5": "^2.3.0",
+    "sealx-sdk": "^1.0.26"
+  },
+  "peerDependenciesMeta": {},
+  "overrides": {
+    "tinypool": "2.1.2",
+    "lodash": "4.18.0",
+    "ws": "8.21.0"
+  }
 }
