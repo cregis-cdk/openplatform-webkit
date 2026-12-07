@@ -9,7 +9,7 @@
 export interface SDKConfig {
     /** DOM container for iframe - required */
     container: HTMLElement | string;
-    /** Authorization server gateway URL - e.g., 'https://openplatform.cregis.com/openplatform' */
+    /** Authorization server gateway URL - e.g., 'https://keyfort.cregis.com/openplatform' */
     gateway?: string;
     /** Debug mode - optional, defaults to false */
     debug?: boolean;

@@ -26,7 +26,7 @@ import { CregisWebSDK } from '@cregis-kit/openplatform-webkit';
 
 const sdk = new CregisWebSDK({
   appId: 'your-app-id',
-  authUrl: 'https://openplatform.cregis.com/openplatform/auth/authorize',
+  authUrl: 'https://keyfort.cregis.com/openplatform/api/v1/oauth/authorize',
   container: '#auth-container',
 
   // 事件回调
@@ -216,7 +216,7 @@ async function getAuthorizeUrl() {
 // 2. 初始化 SDK
 const sdk = new CregisWebSDK({
   appId: 'your-app-id',
-  authUrl: 'https://openplatform.cregis.com/openplatform/auth/authorize',
+  authUrl: 'https://keyfort.cregis.com/openplatform/api/v1/oauth/authorize',
   container: '#auth-container',
   mode: 'popup',
 
