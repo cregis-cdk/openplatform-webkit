@@ -4,7 +4,7 @@
   "description": "Cregis OpenPlatform Web SDK - iframe embedded authorization and message communication",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ZoranWong/custody-openplatfrom.git"
+    "url": "https://github.com/cregis-kit/openplatform-webkit.git"
   },
   "main": "dist/index.js",
   "module": "dist/index.esm.js",
