@@ -5,7 +5,7 @@ Cregis 托管平台 Web SDK - 用于在第三方应用中嵌入授权页面，�
 ## 安装
 
 ```bash
-npm install @cregis-kit/openplatform-webkit
+npm install @cregis-cdk/openplatform-webkit
 ```
 
 ## 快速开始
@@ -22,7 +22,7 @@ npm install @cregis-kit/openplatform-webkit
 ### 2. 初始化 SDK
 
 ```typescript
-import { CregisWebSDK } from '@cregis-kit/openplatform-webkit';
+import { CregisWebSDK } from '@cregis-cdk/openplatform-webkit';
 
 const sdk = new CregisWebSDK({
   appId: 'your-app-id',
@@ -179,7 +179,7 @@ new CregisWebSDK(config: SDKConfig)
 ### 工具函数
 
 ```typescript
-import { setAllowedOrigins, getAllowedOrigins } from '@cregis-kit/openplatform-webkit';
+import { setAllowedOrigins, getAllowedOrigins } from '@cregis-cdk/openplatform-webkit';
 
 // 设置允许的 iframe 来源（增强安全性）
 setAllowedOrigins(['https://your-domain.com']);
@@ -197,7 +197,7 @@ SDK 使用 UUID 机制防止跨域消息污染：
 ## 完整示例
 
 ```typescript
-import { CregisWebSDK } from '@cregis-kit/openplatform-webkit';
+import { CregisWebSDK } from '@cregis-cdk/openplatform-webkit';
 
 // 1. 从后端获取授权 URL
 async function getAuthorizeUrl() {
@@ -266,14 +266,14 @@ TransferTaskDetailDialog 是一个嵌入式的转账任务详情展示组件，�
 ### 安装
 
 ```bash
-npm install @cregis-kit/openplatform-webkit
+npm install @cregis-cdk/openplatform-webkit
 ```
 
 ### 快速开始
 
 ```typescript
-import { openTransferTaskDetailDialog } from '@cregis-kit/openplatform-webkit';
-import type { TransferTaskDetailData } from '@cregis-kit/openplatform-webkit';
+import { openTransferTaskDetailDialog } from '@cregis-cdk/openplatform-webkit';
+import type { TransferTaskDetailData } from '@cregis-cdk/openplatform-webkit';
 
 // 准备任务数据（通常从后端 API 获取）
 const taskData: TransferTaskDetailData = {
@@ -496,7 +496,7 @@ openTransferTaskDetailDialog(taskData, {
 #### 1. 后端：创建 Payout 并获取任务信息
 
 ```typescript
-import { CregisSDK } from '@cregis-kit/openplatform-node';
+import { CregisSDK } from '@cregis-cdk/openplatform-node';
 
 // 初始化后端 SDK
 const sdk = new CregisSDK({
@@ -528,7 +528,7 @@ res.json({
 #### 2. 前端：展示 TransferTaskDetailDialog
 
 ```typescript
-import { openTransferTaskDetailDialog } from '@cregis-kit/openplatform-webkit';
+import { openTransferTaskDetailDialog } from '@cregis-cdk/openplatform-webkit';
 
 // 从后端获取任务数据
 const response = await fetch('/api/get-task-details', {

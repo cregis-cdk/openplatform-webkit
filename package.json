@@ -1,10 +1,10 @@
 {
-  "name": "@cregis-kit/openplatform-webkit",
+  "name": "@cregis-cdk/openplatform-webkit",
   "version": "1.0.5",
   "description": "Cregis OpenPlatform Web SDK - iframe embedded authorization and message communication",
   "repository": {
     "type": "git",
-    "url": "https://github.com/cregis-kit/openplatform-webkit.git"
+    "url": "https://github.com/cregis-cdk/openplatform-webkit.git"
   },
   "main": "dist/index.js",
   "module": "dist/index.esm.js",
