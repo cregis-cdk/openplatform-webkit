@@ -161,11 +161,12 @@
     // 从后端获取 authorizeUrl
     async function getAuthorizeUrl() {
       // 实际项目中调用后端接口
-      // const response = await fetch('/api/authorize-url', { method: 'POST' });
-      // const data = await response.json();
-      // return data.authorizeUrl;
+      
+      const response = await fetch('http://localhost:1000/api/thirdparty/oauth/authorizeUrl', { method: 'POST' });
+      const data = await response.json();
+      return data.authorizeUrl;
 
-      return 'https://openplatform.cregis.com/openplatform/auth/authorize?appId=test&appToken=xxx&appName=钱包应用';
+    //   return 'https://custody.cregis.ae/openplatform/auth/authorize?appId=test&appToken=xxx&appName=钱包应用';
     }
 
     // 打开授权
