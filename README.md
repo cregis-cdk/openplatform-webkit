@@ -602,11 +602,12 @@ await client.submitTask(authorizeId, task.taskId, {
 | 环境 | 网关地址（`baseUrl`） |
 |------|----------------------|
 | 本地 | `http://127.0.0.1:1000` |
-| SIT | `https://custody-sit.cregis.ae/openplatform` |
-| 生产 | `https://custody.cregis.ae/openplatform` |
+| SIT 沙箱 | `https://custody-sit.cregis.ae/openplatform` |
+| Keyfort 沙箱 | `https://custody.cregis.ae/openplatform` |
+| Keyfort 生产 | `https://keyfort.cregis.com/openplatform` |
 
-- `authorizeUrl` 的域名由平台配置（`OPENPLATFORM_AUTH_URL`），生产环境默认 `https://custody.cregis.ae/openplatform/auth`；不要在前端自行拼接或替换域名，直接使用后端返回的 `authorizeUrl`
-- 配置 `allowedOrigins` 时使用授权页的 origin（不含路径），如 `https://custody-sit.cregis.ae` 或 `https://custody.cregis.ae`
+- `authorizeUrl` 的域名由平台配置（`OPENPLATFORM_AUTH_URL`），Keyfort 沙箱默认 `https://custody.cregis.ae/openplatform/auth`，Keyfort 生产为 `https://keyfort.cregis.com/openplatform/auth`；不要在前端自行拼接或替换域名，直接使用后端返回的 `authorizeUrl`
+- 配置 `allowedOrigins` 时使用授权页的 origin（不含路径），如 `https://custody-sit.cregis.ae`、`https://custody.cregis.ae` 或 `https://keyfort.cregis.com`
 - 不要跨环境混用 `authorizeId`、`appSecret`、baseUrl
 
 ## 相关链接
