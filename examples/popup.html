@@ -153,8 +153,8 @@
       container: 'body',
       mode: 'popup',
       debug: true,
-      onAuthorizationComplete: async ({ authorizeId }) => {
-        console.log('授权完成:', { authorizeId });
+      onAuthorizationComplete: async ({ authorizationId }) => {
+        console.log('授权完成:', { authorizationId });
       },
     });
 
@@ -190,8 +190,8 @@
         container.classList.add('success');
         content.textContent = JSON.stringify({
           status: result.status,
-          authorizeId: result.authorizeId,
-          message: '授权成功！authorizeId 可用于后续 API 调用。'
+          authorizationId: result.authorizationId,
+          message: '授权成功！authorizationId 可用于后续 API 调用。'
         }, null, 2);
       } else if (result.status === 'cancelled') {
         container.classList.add('error');

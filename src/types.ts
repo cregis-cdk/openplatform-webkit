@@ -28,7 +28,7 @@ export interface SDKConfig {
     /** Callback when authorization starts */
     onAuthorizationStarted?: () => void;
     /** Callback when authorization completes successfully */
-    onAuthorizationComplete?: (data: { authorizeId: string }) => void;
+    onAuthorizationComplete?: (data: { authorizationId: string }) => void;
     /** Callback when authorization fails */
     onAuthorizationError?: (error: { code: string; message: string }) => void;
     /** Callback when authorization is cancelled */
@@ -76,7 +76,7 @@ export interface SDKError {
 export interface AuthorizationResult {
     status: 'success' | 'error' | 'cancelled';
     /** Authorization ID returned by the auth page (created by Custody via the internal oauth/verify call) */
-    authorizeId?: string;
+    authorizationId?: string;
     error?: SDKError;
 }
 

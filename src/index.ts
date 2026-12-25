@@ -398,12 +398,12 @@ export class CregisWebSDK {
         } else if (data?.type === 'authorization_succeed') {
             const authorizeData = data.data as { authorizationId: string } | undefined;
             this.config?.onAuthorizationComplete?.({
-                authorizeId: authorizeData?.authorizationId || '',
+                authorizationId: authorizeData?.authorizationId || '',
             });
 
             const result: AuthorizationResult = {
                 status: !data.error ? 'success' : 'error',
-                authorizeId: authorizeData?.authorizationId || '',
+                authorizationId: authorizeData?.authorizationId || '',
                 error: data.error,
             };
 

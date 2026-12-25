@@ -344,7 +344,7 @@ describe('Message Handling (Story 1.3)', () => {
       expect.objectContaining({
         type: 'authorization_succeed',
         data: expect.objectContaining({
-          authorizeId: 'auth-12345',
+          authorizationId: 'auth-12345',
         }),
       })
     );

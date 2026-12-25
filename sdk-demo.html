@@ -284,7 +284,7 @@
         </div>
         <div class="status-item">
           <span class="status-label">Authorize ID</span>
-          <span class="status-value" id="authorizeId">-</span>
+          <span class="status-value" id="authorizationId">-</span>
         </div>
       </div>
 
@@ -381,7 +381,7 @@
     const result = document.getElementById('result');
     const sdkStatus = document.getElementById('sdkStatus');
     const authStatus = document.getElementById('authStatus');
-    const authorizeIdEl = document.getElementById('authorizeId');
+    const authorizationIdEl = document.getElementById('authorizationId');
     const authorizeUrlDisplay = document.getElementById('authorizeUrlDisplay');
     const authorizationIdInput = document.getElementById('authorizationId');
     const createUnitBtn = document.getElementById('createUnitBtn');
@@ -602,14 +602,14 @@
           updateStatus(authStatus, '授权中...', 'pending');
           closeBtn.disabled = false;
         },
-        onAuthorizationComplete: ({ authorizeId }) => {
-          console.log('授权完成:', { authorizeId });
+        onAuthorizationComplete: ({ authorizationId }) => {
+          console.log('授权完成:', { authorizationId });
           updateStatus(authStatus, '已授权', 'success');
-          authorizeIdEl.textContent = authorizeId || '-';
-          showResult('success', '授权成功！', { authorizeId });
+          authorizationIdEl.textContent = authorizationId || '-';
+          showResult('success', '授权成功！', { authorizationId });
           // 自动填入 authorizationId 到步骤 2
           if (authorizationIdInput) {
-            authorizationIdInput.value = authorizeId || '';
+            authorizationIdInput.value = authorizationId || '';
             updateCreateUnitButtonState();
             updateQueryUnitButtonState();
           }
@@ -689,11 +689,11 @@
 
         if (authResult.status === 'success') {
           updateStatus(authStatus, '已授权', 'success');
-          authorizeIdEl.textContent = authResult.authorizeId || '-';
+          authorizationIdEl.textContent = authResult.authorizationId || '-';
           showResult('success', '授权成功！', authResult);
           // 自动填入 authorizationId 到步骤 2 和步骤 3
           if (authorizationIdInput) {
-            authorizationIdInput.value = authResult.authorizeId || '';
+            authorizationIdInput.value = authResult.authorizationId || '';
             updateCreateUnitButtonState();
             updateQueryUnitButtonState();
           }

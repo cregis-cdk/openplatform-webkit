@@ -23,7 +23,7 @@
 
 ## 简介
 
-`@cregis-cdk/openplatform-webkit` 是 Cregis 托管开放平台的浏览器端 SDK。它负责在第三方 Web 应用中嵌入 Custody 授权页（iframe 弹层、新标签页或独立窗口），并通过 `postMessage` 接收授权结果，最终把 **`authorizeId`**（授权记录 ID，即业务接口使用的 `authorizationId`）返回给前端。
+`@cregis-cdk/openplatform-webkit` 是 Cregis 托管开放平台的浏览器端 SDK。它负责在第三方 Web 应用中嵌入 Custody 授权页（iframe 弹层、新标签页或独立窗口），并通过 `postMessage` 接收授权结果，最终把 **`authorizationId`**（授权记录 ID，即业务接口使用的 `authorizationId`）返回给前端。
 
 **特性要点**
 
@@ -31,7 +31,7 @@
 - 事件驱动：`onReady` / `onAuthorizationStarted` / `onAuthorizationComplete` / `onAuthorizationError` / `onAuthorizationCancelled`，另有 `onEvent` 接收全部事件
 - 消息安全：每个 SDK 实例生成唯一 UUID，授权 URL 自动附加 `sdkUuid`，不匹配 UUID 的消息一律丢弃；可通过 `allowedOrigins` 限制消息来源
 - 不接触 `appSecret`：授权地址由你的后端调用开放平台接口获取，前端只消费返回的 `authorizeUrl`
-- 仅返回 `authorizeId`，不返回 `oauthToken` 和 `state`；`authorizeId` 由 Custody 内部调用网关 `oauth/verify` 生成，开发者**不需要也不能**自行调用 `oauth/verify`
+- 仅返回 `authorizationId`，不返回 `oauthToken` 和 `state`；`authorizationId` 由 Custody 内部调用网关 `oauth/verify` 生成，开发者**不需要也不能**自行调用 `oauth/verify`
 - 内置 TypeScript 类型；额外汇出 `TransferTaskDetailDialog` / `openTransferTaskDetailDialog`，用于展示转账审批任务详情（可选通过 SealX 完成签名）
 
 ## 目录
@@ -76,7 +76,7 @@ yarn add @cregis-cdk/openplatform-webkit
 
 ## 快速开始
 
-完整链路：**后端获取 `authorizeUrl` → 前端调用 SDK 打开授权页 → 接收 `authorizeId` 并交给后端保存**。
+完整链路：**后端获取 `authorizeUrl` → 前端调用 SDK 打开授权页 → 接收 `authorizationId` 并交给后端保存**。
 
 ### 1. 后端：获取 `authorizeUrl`
 
@@ -122,8 +122,8 @@ const sdk = new CregisWebSDK({
     console.log('用户开始了授权');
   },
 
-  onAuthorizationComplete: ({ authorizeId }) => {
-    console.log('授权成功，authorizeId:', authorizeId);
+  onAuthorizationComplete: ({ authorizationId }) => {
+    console.log('授权成功，authorizationId:', authorizationId);
   },
 
   onAuthorizationError: ({ code, message }) => {
@@ -148,12 +148,12 @@ async function handleAuthorize() {
   // openAuthorization 只接受 authorizeUrl 字符串（由后端返回的完整地址）
   const result = await sdk.openAuthorization(authorizeUrl);
 
-  if (result.status === 'success' && result.authorizeId) {
-    // 把 authorizeId 交给你的后端保存，后续业务接口作为 authorizationId 使用
+  if (result.status === 'success' && result.authorizationId) {
+    // 把 authorizationId 交给你的后端保存，后续业务接口作为 authorizationId 使用
     await fetch('/api/oauth/bind', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ authorizeId: result.authorizeId }),
+      body: JSON.stringify({ authorizationId: result.authorizationId }),
     });
   } else if (result.status === 'cancelled') {
     console.log('用户取消了授权');
@@ -163,7 +163,7 @@ async function handleAuthorize() {
 }
 ```
 
-> `authorizeId` 已由 Custody 侧完成授权记录写入，你的后端直接保存并在后续请求的 `basic.authorizationId` 中使用即可；**不要**再调用 `/api/thirdparty/oauth/verify`。
+> `authorizationId` 已由 Custody 侧完成授权记录写入，你的后端直接保存并在后续请求的 `basic.authorizationId` 中使用即可；**不要**再调用 `/api/thirdparty/oauth/verify`。
 
 ## 配置
 
@@ -183,7 +183,7 @@ interface SDKConfig {
   allowedOrigins?: string[];
   onReady?: (data: { uuid: string }) => void;
   onAuthorizationStarted?: () => void;
-  onAuthorizationComplete?: (data: { authorizeId: string }) => void;
+  onAuthorizationComplete?: (data: { authorizationId: string }) => void;
   onAuthorizationError?: (error: { code: string; message: string }) => void;
   onAuthorizationCancelled?: () => void;
   onEvent?: (event: SDKEvent) => void;
@@ -200,7 +200,7 @@ interface SDKConfig {
 | `allowedOrigins` | `string[]` | 否 | `postMessage` 来源白名单（origin，如 `https://custody.cregis.ae`）。未配置时接受任意来源，仅用于向后兼容，**生产环境务必配置** |
 | `onReady` | `(data: { uuid: string }) => void` | 否 | 授权页初始化完成并建立通信 |
 | `onAuthorizationStarted` | `() => void` | 否 | 用户开始授权（收到 `authorization_started` 消息） |
-| `onAuthorizationComplete` | `(data: { authorizeId: string }) => void` | 否 | 授权成功，返回 `authorizeId` |
+| `onAuthorizationComplete` | `(data: { authorizationId: string }) => void` | 否 | 授权成功，返回 `authorizationId` |
 | `onAuthorizationError` | `(error: { code: string; message: string }) => void` | 否 | 授权失败 |
 | `onAuthorizationCancelled` | `() => void` | 否 | 用户取消（收到授权页 `close` 消息） |
 | `onEvent` | `(event: SDKEvent) => void` | 否 | 接收全部事件，事件结构见 [数据类型](#数据类型) |
@@ -232,13 +232,13 @@ interface SDKConfig {
 |---------|--------|----------|--------------------------|
 | `ready` | 无 | `onReady({ uuid })` | — |
 | `authorization_started` | 无 | `onAuthorizationStarted()` | — |
-| `authorization_succeed` | `{ authorizationId }` | `onAuthorizationComplete({ authorizeId })` | `{ status: 'success', authorizeId }` |
+| `authorization_succeed` | `{ authorizationId }` | `onAuthorizationComplete({ authorizationId })` | `{ status: 'success', authorizationId }` |
 | `authorization_failed` | `{ code, message }` | `onAuthorizationError({ code, message })` | `{ status: 'error', error }` |
 | `close` | 无 | `onAuthorizationCancelled()` | `{ status: 'cancelled' }` |
 
 说明：
 
-- `authorizeId` 来自消息中的 `authorizationId` 字段，SDK 只做字段映射，不额外调用任何接口。
+- `authorizationId` 来自消息中的 `authorizationId` 字段，SDK 只做字段映射，不额外调用任何接口。
 - 所有消息都需携带与实例一致的 `uuid`（值等于 `sdk.getUUID()`），不匹配的消息会被丢弃。
 - `onEvent` 会收到 SDK 内部事件 `{ type, data?, error?, timestamp }`，例如构造时发出 `ready`、调用 `openAuthorization` 时发出 `authorization_started`。
 - `openAuthorization` 默认 30 秒超时，超时后 resolve `{ status: 'error', error: { code: 'TIMEOUT', message: 'Authorization timed out' } }`，同时通过 `onEvent` 发出 `authorization_failed`（此时不会调用 `onAuthorizationError` 回调）。
@@ -307,7 +307,7 @@ import {
 ```typescript
 type AuthorizationResult = {
   status: 'success' | 'error' | 'cancelled';
-  authorizeId?: string; // status === 'success' 时为业务接口可用的 authorizeId
+  authorizationId?: string; // status === 'success' 时为业务接口可用的 authorizationId
   error?: SDKError;     // status === 'error' 时为错误信息
 };
 
@@ -529,7 +529,7 @@ const client = new CregisSDK({
 });
 
 // 1. 发起出金，返回审批任务
-const task = await client.createPayout(authorizeId, {
+const task = await client.createPayout(authorizationId, {
   unitId: 80,
   fromAccountId: 1001,
   payTo: [{ to: '0x89a4238f5e2bD89aB4c3f9aB8C9D7E6F5A4B3C2D', amount: 50000 }],
@@ -541,13 +541,13 @@ const task = await client.createPayout(authorizeId, {
 });
 
 // 2. 查询任务详情（返回 WCCIPCmdAuditTask[]），按你的展示需要映射为 TransferTaskDetailData
-const tasks = await client.getTaskDetail(authorizeId, {
+const tasks = await client.getTaskDetail(authorizationId, {
   businessId: 'ORDER-20261225-001',
   taskType: 'orders',
 });
 
 // 3. 用户在弹出的弹窗中签名后，提交签名完成审批
-await client.submitTask(authorizeId, task.taskId, {
+await client.submitTask(authorizationId, task.taskId, {
   confirmed: true,
   signatures: { 'signer-address': ['<signature>'] },
 });
@@ -560,7 +560,7 @@ await client.submitTask(authorizeId, task.taskId, {
 3. **窗口来源校验**：`window` 模式额外校验 `event.source === targetWindow`
 4. **生命周期清理**：授权结束（成功 / 失败 / 取消 / 超时）后立即移除 `message` 监听并关闭弹层；`destroy()` 会清理所有待处理 Promise、监听和资源
 5. **密钥不落前端**：`appId` / `appSecret` 由后端持有并用于换取 `authorizeUrl`；授权 URL 由后端返回，SDK 只追加 `sdkUuid`
-6. **授权记录由 Custody 生成**：`authorizeId` 是 Custody 内部调用网关 `oauth/verify` 生成的授权记录 ID；Web SDK 不返回 `oauthToken` / `state`，开发者也不要自行调用 `oauth/verify`
+6. **授权记录由 Custody 生成**：`authorizationId` 是 Custody 内部调用网关 `oauth/verify` 生成的授权记录 ID；Web SDK 不返回 `oauthToken` / `state`，开发者也不要自行调用 `oauth/verify`
 
 ## 常见问题
 
@@ -571,9 +571,9 @@ await client.submitTask(authorizeId, task.taskId, {
 3. `popup` 模式检查授权页是否允许被 iframe 嵌入（`X-Frame-Options` / CSP `frame-ancestors`）；`tab` / `window` 模式检查浏览器是否拦截弹出窗口
 4. 打开 `debug: true` 查看控制台的消息与来源校验日志
 
-### Q: 授权成功后如何获取、使用 `authorizeId`？
+### Q: 授权成功后如何获取、使用 `authorizationId`？
 
-`openAuthorization` 的返回值（`result.authorizeId`）以及 `onAuthorizationComplete({ authorizeId })` 中的 `authorizeId` 就是业务接口需要的 `authorizationId`。它已经由 Custody 内部完成授权记录写入，你的后端保存后即可在后续请求中使用，**不需要也不能**调用 `/api/thirdparty/oauth/verify`。跨环境混用 `authorizeId`、`appSecret` 会导致 `40102`、`40301`、`400103` 等错误。
+`openAuthorization` 的返回值（`result.authorizationId`）以及 `onAuthorizationComplete({ authorizationId })` 中的 `authorizationId` 就是业务接口需要的 `authorizationId`。它已经由 Custody 内部完成授权记录写入，你的后端保存后即可在后续请求中使用，**不需要也不能**调用 `/api/thirdparty/oauth/verify`。跨环境混用 `authorizationId`、`appSecret` 会导致 `40102`、`40301`、`400103` 等错误。
 
 ### Q: 如何选择打开模式？
 
@@ -595,7 +595,7 @@ await client.submitTask(authorizeId, task.taskId, {
 
 ### Q: Web SDK 需要配置 `appId` 或签名吗？
 
-不需要。1.0.5 的 `SDKConfig` 不含 `appId` / `authUrl` 字段，请求签名与 `appSecret` 都在后端完成；前端只负责嵌入授权页和接收 `authorizeId`。
+不需要。1.0.5 的 `SDKConfig` 不含 `appId` / `authUrl` 字段，请求签名与 `appSecret` 都在后端完成；前端只负责嵌入授权页和接收 `authorizationId`。
 
 ## 环境地址
 
@@ -608,7 +608,7 @@ await client.submitTask(authorizeId, task.taskId, {
 
 - `authorizeUrl` 的域名由平台配置（`OPENPLATFORM_AUTH_URL`），Keyfort 沙箱默认 `https://custody.cregis.ae/openplatform/auth`，Keyfort 生产为 `https://keyfort.cregis.com/openplatform/auth`；不要在前端自行拼接或替换域名，直接使用后端返回的 `authorizeUrl`
 - 配置 `allowedOrigins` 时使用授权页的 origin（不含路径），如 `https://custody-sit.cregis.ae`、`https://custody.cregis.ae` 或 `https://keyfort.cregis.com`
-- 不要跨环境混用 `authorizeId`、`appSecret`、baseUrl
+- 不要跨环境混用 `authorizationId`、`appSecret`、baseUrl
 
 ## 相关链接
 

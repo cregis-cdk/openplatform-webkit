@@ -148,14 +148,14 @@
       const sdk = new CregisWebSDK({
         container: '#auth-container',
         debug: true,
-        onAuthorizationComplete: async ({ authorizeId }) => {
-          console.log('授权完成:', { authorizeId });
-          // 将 authorizeId 提交给后端存储
-          if (authorizeId) {
+        onAuthorizationComplete: async ({ authorizationId }) => {
+          console.log('授权完成:', { authorizationId });
+          // 将 authorizationId 提交给后端存储
+          if (authorizationId) {
             await fetch('/api/callback', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ authorizeId }),
+              body: JSON.stringify({ authorizationId }),
             });
           }
         },
