@@ -1,6 +1,66 @@
 # Cregis OpenPlatform WebKit SDK
 
-Cregis 托管平台 Web SDK - 用于在第三方应用中嵌入授权页面，实现安全的授权功能。
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cregis-cdk/.github/main/assets/logo-horizontal-white.svg">
+    <img src="https://raw.githubusercontent.com/cregis-cdk/.github/main/assets/logo-horizontal.svg" width="320" alt="Cregis CDK">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://cregis-cdk.github.io">官网</a> ·
+  <a href="https://github.com/cregis-cdk">GitHub 组织</a> ·
+  <a href="https://github.com/cregis-cdk/openplatform-webkit">WebKit SDK</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License: MIT">
+  <img src="https://img.shields.io/badge/browser-ES2020%2B-blue.svg" alt="Browser: ES2020+">
+  <img src="https://img.shields.io/badge/npm-%40cregis--cdk%2Fopenplatform--webkit-cb3837.svg" alt="npm: @cregis-cdk/openplatform-webkit">
+</p>
+
+**当前版本：1.0.5**
+
+## 简介
+
+`@cregis-cdk/openplatform-webkit` 是 Cregis 托管开放平台的浏览器端 SDK。它负责在第三方 Web 应用中嵌入 Custody 授权页（iframe 弹层、新标签页或独立窗口），并通过 `postMessage` 接收授权结果，最终把 **`authorizeId`**（授权记录 ID，即业务接口使用的 `authorizationId`）返回给前端。
+
+**特性要点**
+
+- 三种打开模式：`popup`（默认，iframe 弹层）、`tab`（新标签页）、`window`（独立窗口）
+- 事件驱动：`onReady` / `onAuthorizationStarted` / `onAuthorizationComplete` / `onAuthorizationError` / `onAuthorizationCancelled`，另有 `onEvent` 接收全部事件
+- 消息安全：每个 SDK 实例生成唯一 UUID，授权 URL 自动附加 `sdkUuid`，不匹配 UUID 的消息一律丢弃；可通过 `allowedOrigins` 限制消息来源
+- 不接触 `appSecret`：授权地址由你的后端调用开放平台接口获取，前端只消费返回的 `authorizeUrl`
+- 仅返回 `authorizeId`，不返回 `oauthToken` 和 `state`；`authorizeId` 由 Custody 内部调用网关 `oauth/verify` 生成，开发者**不需要也不能**自行调用 `oauth/verify`
+- 内置 TypeScript 类型；额外汇出 `TransferTaskDetailDialog` / `openTransferTaskDetailDialog`，用于展示转账审批任务详情（可选通过 SealX 完成签名）
+
+## 目录
+
+- [简介](#简介)
+- [环境要求](#环境要求)
+- [安装](#安装)
+- [快速开始](#快速开始)
+- [配置](#配置)
+- [消息与生命周期](#消息与生命周期)
+- [API Reference](#api-reference)
+  - [CregisWebSDK](#cregiswebsdk)
+  - [导出项](#导出项)
+  - [数据类型](#数据类型)
+  - [TransferTaskDetailDialog](#transfertaskdetaildialog)
+- [安全机制](#安全机制)
+- [常见问题](#常见问题)
+- [环境地址](#环境地址)
+- [相关链接](#相关链接)
+- [License](#license)
+
+## 环境要求
+
+- 现代浏览器（需支持 `postMessage`、`iframe`、`Promise`；构建目标为 ES2020）
+- 无须 Node.js 运行时，浏览器直接引入即可；若使用 TypeScript，建议 `typescript >= 5`
+- 授权页需允许被嵌入：
+  - `popup` 模式使用 iframe，授权页所在域需允许被嵌入（`X-Frame-Options` / CSP `frame-ancestors` 等由平台侧保证）
+  - `tab` / `window` 模式依赖授权页通过 `postMessage` 回传结果，浏览器需允许弹出窗口
+- 你的后端需提供一个接口，把开放平台 `oauth/authorizeUrl` 返回的 `authorizeUrl` 透传给前端（`appId` / `appSecret` 只在后端使用）
 
 ## 安装
 
@@ -8,38 +68,62 @@ Cregis 托管平台 Web SDK - 用于在第三方应用中嵌入授权页面，�
 npm install @cregis-cdk/openplatform-webkit
 ```
 
-## 快速开始
-
-### 1. 获取授权 URL
-
-首先从你的后端获取授权 URL：
-
-```typescript
-// 后端调用 POST /api/thirdparty/oauth/authorizeUrl
-// 返回 { authorizeUrl: "https://...?appId=xxx&appToken=yyy&..." }
+```bash
+# 也可以使用 pnpm / yarn
+pnpm add @cregis-cdk/openplatform-webkit
+yarn add @cregis-cdk/openplatform-webkit
 ```
 
-### 2. 初始化 SDK
+## 快速开始
+
+完整链路：**后端获取 `authorizeUrl` → 前端调用 SDK 打开授权页 → 接收 `authorizeId` 并交给后端保存**。
+
+### 1. 后端：获取 `authorizeUrl`
+
+在后端使用 Node.js SDK（或直接调用 `POST /api/thirdparty/oauth/authorizeUrl`）：
+
+```typescript
+import { CregisSDK } from '@cregis-cdk/openplatform-node';
+
+const client = new CregisSDK({
+  baseUrl: 'https://custody-sit.cregis.ae/openplatform', // 按实际环境替换
+  appId: process.env.APP_ID!,
+  appSecret: process.env.APP_SECRET!,
+});
+
+// 注意：当前实现下请省略 permissions，非空数组会导致授权页初始化失败
+const { authorizeUrl } = await client.getAuthorizationUrl({
+  state: 'random-state-string',
+  callback: 'https://your-app.com/oauth/callback',
+});
+
+// 通过你自己的后端接口把 authorizeUrl 返回给前端
+// res.json({ authorizeUrl });
+```
+
+### 2. 前端：初始化 SDK 并打开授权
+
+前端只需要后端返回的 `authorizeUrl`，**不要**把 `authorizeUrl` 的域名写死，也**不要**在前端保存 `appSecret`。
 
 ```typescript
 import { CregisWebSDK } from '@cregis-cdk/openplatform-webkit';
 
 const sdk = new CregisWebSDK({
-  appId: 'your-app-id',
-  authUrl: 'https://keyfort.cregis.com/openplatform/api/v1/oauth/authorize',
   container: '#auth-container',
+  mode: 'popup', // 'popup' | 'tab' | 'window'，默认 'popup'
+  // 授权页所在 origin；生产环境务必配置，未配置时 SDK 接受任意来源的消息
+  allowedOrigins: ['https://custody-sit.cregis.ae'],
 
-  // 事件回调
   onReady: ({ uuid }) => {
-    console.log('授权页面已就绪, SDK UUID:', uuid);
+    console.log('授权页已就绪，SDK UUID:', uuid);
   },
 
   onAuthorizationStarted: () => {
-    console.log('用户点击了授权按钮');
+    console.log('用户开始了授权');
   },
 
   onAuthorizationComplete: ({ authorizeId }) => {
-    console.log('授权成功, authorizeId:', authorizeId);
+    console.log('授权成功，authorizeId:', authorizeId);
   },
 
   onAuthorizationError: ({ code, message }) => {
@@ -47,119 +131,129 @@ const sdk = new CregisWebSDK({
   },
 
   onAuthorizationCancelled: () => {
-    console.log('用户取消授权');
+    console.log('用户取消了授权');
   },
 });
-```
 
-### 3. 打开授权页面
+// 从你自己的后端获取 authorizeUrl
+async function fetchAuthorizeUrlFromBackend(): Promise<string> {
+  const response = await fetch('/api/oauth/authorize-url', { method: 'POST' });
+  const data = await response.json();
+  return data.authorizeUrl;
+}
 
-```typescript
-// 直接传入授权 URL
-const result = await sdk.openAuthorization(authorizeUrl);
+async function handleAuthorize() {
+  const authorizeUrl = await fetchAuthorizeUrlFromBackend();
 
-if (result.status === 'success') {
-  console.log('授权成功, authorizeId:', result.authorizeId);
-} else if (result.status === 'cancelled') {
-  console.log('用户取消');
-} else {
-  console.error('授权失败:', result.error);
+  // openAuthorization 只接受 authorizeUrl 字符串（由后端返回的完整地址）
+  const result = await sdk.openAuthorization(authorizeUrl);
+
+  if (result.status === 'success' && result.authorizeId) {
+    // 把 authorizeId 交给你的后端保存，后续业务接口作为 authorizationId 使用
+    await fetch('/api/oauth/bind', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ authorizeId: result.authorizeId }),
+    });
+  } else if (result.status === 'cancelled') {
+    console.log('用户取消了授权');
+  } else {
+    console.error('授权失败:', result.error);
+  }
 }
 ```
 
-## 配置说明
+> `authorizeId` 已由 Custody 侧完成授权记录写入，你的后端直接保存并在后续请求的 `basic.authorizationId` 中使用即可；**不要**再调用 `/api/thirdparty/oauth/verify`。
+
+## 配置
 
 ### SDKConfig
 
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `appId` | `string` | 是 | 应用ID |
-| `authUrl` | `string` | 是 | 授权页面地址 |
-| `container` | `HTMLElement \| string` | 是 | DOM 容器 |
-| `mode` | `'popup' \| 'tab' \| 'window'` | 否 | 打开模式，默认 `'popup'` |
-| `debug` | `boolean` | 否 | 调试模式，默认 `false` |
-| `appToken` | `string` | 否 | 应用 Token（已废弃，由后端返回的 authorizeUrl 包含） |
-| `appName` | `string` | 否 | 应用名称（已废弃，由后端返回的 authorizeUrl 包含） |
-| `appLogoUrl` | `string` | 否 | 应用 Logo（已废弃，由后端返回的 authorizeUrl 包含） |
-| `modalStyles` | `object` | 否 | 自定义弹窗样式 |
-
-### 事件回调
-
-| 回调 | 参数 | 说明 |
-|------|------|------|
-| `onReady` | `{ uuid: string }` | 授权页面加载完成并建立通信 |
-| `onAuthorizationStarted` | - | 用户点击授权按钮 |
-| `onAuthorizationComplete` | `{ authorizeId: string }` | 授权成功 |
-| `onAuthorizationError` | `{ code: string, message: string }` | 授权失败 |
-| `onAuthorizationCancelled` | - | 用户取消授权 |
-
-### AuthorizationOptions
-
 ```typescript
-// 方式1: 直接传入授权 URL 字符串（推荐）
-sdk.openAuthorization('https://...?appId=xxx&appToken=yyy&...');
-
-// 方式2: 通过对象传入 oauthUrl
-sdk.openAuthorization({ oauthUrl: 'https://...' });
-
-// 方式3: 旧方式（deprecated）- 由 SDK 构建 URL
-sdk.openAuthorization({
-  permissions: ['read', 'write'],
-  state: 'custom-state',
-});
-```
-
-### AuthorizationResult
-
-```typescript
-interface AuthorizationResult {
-  status: 'success' | 'error' | 'cancelled';
-  authorizeId?: string;  // 授权成功后的授权 ID
-  error?: {
-    code: string;
-    message: string;
+interface SDKConfig {
+  container: HTMLElement | string;
+  gateway?: string;
+  debug?: boolean;
+  mode?: 'tab' | 'window' | 'popup';
+  modalStyles?: {
+    overlay?: string;
+    modal?: string;
+    closeButton?: string;
   };
+  allowedOrigins?: string[];
+  onReady?: (data: { uuid: string }) => void;
+  onAuthorizationStarted?: () => void;
+  onAuthorizationComplete?: (data: { authorizeId: string }) => void;
+  onAuthorizationError?: (error: { code: string; message: string }) => void;
+  onAuthorizationCancelled?: () => void;
+  onEvent?: (event: SDKEvent) => void;
 }
 ```
 
-## 打开模式
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `container` | `HTMLElement \| string` | 是 | DOM 容器。构造时校验必填，缺失会抛出 `INVALID_CONTAINER`；`popup` 模式的弹层实际挂载在 `document.body` 上 |
+| `gateway` | `string` | 否 | 保留字段，当前版本未使用。授权地址始终使用后端返回的 `authorizeUrl` |
+| `debug` | `boolean` | 否 | 调试模式，输出消息收发与来源校验日志，默认 `false` |
+| `mode` | `'popup' \| 'tab' \| 'window'` | 否 | 打开模式，默认 `'popup'` |
+| `modalStyles` | `{ overlay?: string; modal?: string; closeButton?: string }` | 否 | 自定义弹层的 CSS 文本（会作为 `style.cssText` 应用） |
+| `allowedOrigins` | `string[]` | 否 | `postMessage` 来源白名单（origin，如 `https://custody.cregis.ae`）。未配置时接受任意来源，仅用于向后兼容，**生产环境务必配置** |
+| `onReady` | `(data: { uuid: string }) => void` | 否 | 授权页初始化完成并建立通信 |
+| `onAuthorizationStarted` | `() => void` | 否 | 用户开始授权（收到 `authorization_started` 消息） |
+| `onAuthorizationComplete` | `(data: { authorizeId: string }) => void` | 否 | 授权成功，返回 `authorizeId` |
+| `onAuthorizationError` | `(error: { code: string; message: string }) => void` | 否 | 授权失败 |
+| `onAuthorizationCancelled` | `() => void` | 否 | 用户取消（收到授权页 `close` 消息） |
+| `onEvent` | `(event: SDKEvent) => void` | 否 | 接收全部事件，事件结构见 [数据类型](#数据类型) |
 
-### popup（默认）
+> 旧版文档中的 `appId` / `authUrl` / `appToken` / `appName` / `appLogoUrl` 已不在 `SDKConfig` 中；授权 URL 所需参数已由后端返回的 `authorizeUrl` 携带。
 
-弹窗模式，在 iframe 中打开授权页面。
+## 消息与生命周期
 
-```typescript
-const sdk = new CregisWebSDK({
-  // ...
-  mode: 'popup',  // 默认
-});
-```
+### 打开授权流程
 
-### tab
+1. 后端调用开放平台接口获取 `authorizeUrl`（含 `appId`、`appToken` 等参数），返回给前端
+2. 前端调用 `sdk.openAuthorization(authorizeUrl)`；SDK 自动在 URL 上追加 `sdkUuid=<实例 UUID>`
+3. 授权页加载后与 SDK 通过 `postMessage` 通信（`ready` → `authorization_started` → `authorization_succeed` / `authorization_failed` / `close`）
+4. SDK 关闭弹层（`popup` 模式）并 resolve 一个 `AuthorizationResult`
 
-新标签页模式，在新浏览器标签页中打开授权页面。
+打开模式：
 
-```typescript
-const sdk = new CregisWebSDK({
-  // ...
-  mode: 'tab',
-});
-```
+| `mode` | 行为 | 依赖 |
+|--------|------|------|
+| `popup`（默认） | 在 `document.body` 上创建遮罩层，用 iframe 嵌入授权页；点击遮罩右上角关闭按钮会以 `{ status: 'error', error: { code: 'AUTHORIZATION_FAILED', message: 'User cancelled authorization' } }` 结束 | iframe 可被嵌入 |
+| `tab` | `window.open(url, '_blank')` 在新标签页打开授权页，监听 `message` 事件 | 授权页能 `postMessage` 回传（需要 opener） |
+| `window` | `window.open(url, 'auth', 'width=600,height=700')` 打开独立窗口；窗口被拦截时直接返回 `authorization_failed` | 允许弹窗、授权页能 `postMessage` 回传 |
 
-### window
+> `tab` / `window` 模式依赖授权页把 `postMessage` 发送到 `window.opener` 或父窗口；若用户直接在新标签页打开（没有 opener），授权页无法回传，请改用后端的 `callback` 回调。授权完成约 10 秒后授权页会自动关闭并发送 `close`。
 
-弹窗窗口模式，在新的浏览器窗口中打开授权页面。
+### 事件与回调
 
-```typescript
-const sdk = new CregisWebSDK({
-  // ...
-  mode: 'window',
-});
-```
+| 授权页 `postMessage` 的 `type` | `data` | SDK 回调 | `openAuthorization` 结果 |
+|---------|--------|----------|--------------------------|
+| `ready` | 无 | `onReady({ uuid })` | — |
+| `authorization_started` | 无 | `onAuthorizationStarted()` | — |
+| `authorization_succeed` | `{ authorizationId }` | `onAuthorizationComplete({ authorizeId })` | `{ status: 'success', authorizeId }` |
+| `authorization_failed` | `{ code, message }` | `onAuthorizationError({ code, message })` | `{ status: 'error', error }` |
+| `close` | 无 | `onAuthorizationCancelled()` | `{ status: 'cancelled' }` |
 
-## API 文档
+说明：
 
-### CregisWebSDK 类
+- `authorizeId` 来自消息中的 `authorizationId` 字段，SDK 只做字段映射，不额外调用任何接口。
+- 所有消息都需携带与实例一致的 `uuid`（值等于 `sdk.getUUID()`），不匹配的消息会被丢弃。
+- `onEvent` 会收到 SDK 内部事件 `{ type, data?, error?, timestamp }`，例如构造时发出 `ready`、调用 `openAuthorization` 时发出 `authorization_started`。
+- `openAuthorization` 默认 30 秒超时，超时后 resolve `{ status: 'error', error: { code: 'TIMEOUT', message: 'Authorization timed out' } }`，同时通过 `onEvent` 发出 `authorization_failed`（此时不会调用 `onAuthorizationError` 回调）。
+- 右上角关闭按钮（仅 `popup` 模式）走的是 `authorization_failed` 分支并返回 `status: 'error'`，不是 `cancelled`；只有授权页主动发送 `close` 消息才会得到 `cancelled`。
+
+### postMessage 安全
+
+- **UUID 校验**：每个 `CregisWebSDK` 实例生成唯一 UUID，并通过 `sdkUuid` 查询参数传给授权页；SDK 只处理 `data.uuid === 实例 UUID` 的消息
+- **来源校验**：配置 `allowedOrigins`（或调用 `setAllowedOrigins`）后，只接受白名单 origin 的消息；未配置时会接受任意来源（向后兼容，生产必须配置）
+- **窗口校验**：`window` 模式下额外校验 `event.source === 打开的窗口`
+- **不暴露密钥**：`appSecret` 只存在于你的后端，Web SDK 不参与请求签名
+
+## API Reference
+
+### CregisWebSDK
 
 #### 构造函数
 
@@ -167,441 +261,362 @@ const sdk = new CregisWebSDK({
 new CregisWebSDK(config: SDKConfig)
 ```
 
+初始化时生成实例 UUID，并在 `container` 缺失时抛出 `SDKError`（`code: 'INVALID_CONTAINER'`）。
+
 #### 方法
 
 | 方法 | 说明 |
 |------|------|
-| `openAuthorization(options)` | 打开授权页面，返回 Promise |
-| `getUUID()` | 获取 SDK 实例 UUID |
-| `close()` | 关闭弹窗 |
-| `destroy()` | 销毁 SDK 实例 |
+| `openAuthorization(authorizeUrl: string): Promise<AuthorizationResult>` | 打开授权页并等待结果。**只接受后端返回的完整授权 URL 字符串** |
+| `getUUID(): string` | 获取 SDK 实例 UUID（即消息校验和 `sdkUuid` 使用的值） |
+| `closeModal(): void` | 关闭 `popup` 模式的遮罩层与 iframe，并移除消息监听 |
+| `destroy(): void` | 销毁实例：结束所有待处理授权（resolve 为 `NOT_INITIALIZED` 错误）、清理监听和资源 |
+| `setToken(token: TokenInfo): void` | 保存 access token（`{ accessToken, expiresAt, tokenType }`） |
+| `getToken(): TokenInfo \| null` | 获取已保存的 token |
+| `isInitialized(): boolean` | 实例是否已初始化 |
+| `getConfig(): SDKConfig \| null` | 获取当前配置（销毁后为 `null`） |
 
-### 工具函数
+> `openAuthorization` 的对象入参形式（如 `{ oauthUrl, permissions, state }`）在当前实现中并不支持：类型定义仍保留了 `AuthorizationOptions`，但方法签名只接收字符串，请直接传入 `authorizeUrl`。
 
-```typescript
-import { setAllowedOrigins, getAllowedOrigins } from '@cregis-cdk/openplatform-webkit';
-
-// 设置允许的 iframe 来源（增强安全性）
-setAllowedOrigins(['https://your-domain.com']);
-```
-
-## 安全机制
-
-SDK 使用 UUID 机制防止跨域消息污染：
-
-1. SDK 实例化时生成唯一 UUID
-2. UUID 通过 URL 参数传递给授权页面
-3. 所有消息都携带 UUID 进行双向验证
-4. UUID 不匹配的消息将被拒绝
-
-## 完整示例
+### 导出项
 
 ```typescript
-import { CregisWebSDK } from '@cregis-cdk/openplatform-webkit';
-
-// 1. 从后端获取授权 URL
-async function getAuthorizeUrl() {
-  const response = await fetch('/api/thirdparty/oauth/authorizeUrl', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      basic: { appId, timestamp, nonce, signature },
-      business: { permissions: ['read'], redirectUri, state }
-    })
-  });
-  const result = await response.json();
-  return result.data.authorizeUrl;
-}
-
-// 2. 初始化 SDK
-const sdk = new CregisWebSDK({
-  appId: 'your-app-id',
-  authUrl: 'https://keyfort.cregis.com/openplatform/api/v1/oauth/authorize',
-  container: '#auth-container',
-  mode: 'popup',
-
-  onReady: ({ uuid }) => {
-    console.log('页面就绪:', uuid);
-  },
-
-  onAuthorizationComplete: ({ authorizeId }) => {
-    console.log('授权成功:', authorizeId);
-  },
-
-  onAuthorizationError: ({ code, message }) => {
-    console.error('授权失败:', code, message);
-  },
-});
-
-// 3. 获取授权 URL 并打开授权页面
-const authorizeUrl = await getAuthorizeUrl();
-const result = await sdk.openAuthorization(authorizeUrl);
-
-// 4. 处理结果
-if (result.status === 'success') {
-  // authorizeId 由 Custody 内部调用网关 oauth/verify 生成，直接作为
-  // 后续业务接口的 authorizationId 使用。把 result.authorizeId 发给你的后端保存即可，
-  // 不要再去调用 /api/thirdparty/oauth/verify（那是 Custody 的内部接口）。
-  await fetch('/api/your-backend/oauth/authorize', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ authorizeId: result.authorizeId })
-  });
-}
+import {
+  CregisWebSDK,          // 类（也是默认导出）
+  SDKError,              // 错误类；同时导出 ErrorCodes 常量
+  ErrorCodes,
+  setAllowedOrigins,     // setAllowedOrigins(origins: string[], uuid?: string): void
+  getAllowedOrigins,     // getAllowedOrigins(uuid?: string): string[]
+  sendToParent,          // sendToParent(data: unknown, targetOrigin?: string): void
+  listenFromParent,      // listenFromParent(callback, options?): () => void
+  TransferTaskDetailDialog,
+  openTransferTaskDetailDialog,
+} from '@cregis-cdk/openplatform-webkit';
 ```
 
-## 转账任务详情弹窗 (TransferTaskDetailDialog)
+| 导出 | 说明 |
+|------|------|
+| `ErrorCodes` | `INVALID_APP_ID` / `INVALID_CONTAINER` / `NOT_INITIALIZED` / `ALREADY_INITIALIZED` / `NETWORK_ERROR` / `AUTHORIZATION_FAILED` / `IFRAME_ERROR` / `TIMEOUT` |
+| `setAllowedOrigins(origins, uuid?)` | 设置消息来源白名单。未传 `uuid` 时作为全局兜底；传 `uuid` 时仅对该实例生效（`SDKConfig.allowedOrigins` 内部即为按实例设置） |
+| `getAllowedOrigins(uuid?)` | 读取白名单：先取实例配置，否则返回全局兜底 |
+| `sendToParent(data, targetOrigin?)` | 向父窗口发送消息；不在 iframe 中时只打印警告 |
+| `listenFromParent(callback, options?)` | 监听父窗口消息，返回取消监听的函数；`options.requiredOrigin` 可指定消息来源（传 `'*'` 或不传则不校验） |
 
-TransferTaskDetailDialog 是一个嵌入式的转账任务详情展示组件，用于在第三方应用中展示 Cregis 托管平台的转账审批任务详情，让审批人查看交易详情并确认签名。
-
-### 业务背景
-
-在企业级加密资产托管场景中，转账操作通常需要多人审批。TransferTaskDetailDialog 用于：
-
-- 展示转账任务的完整信息（金额、收款方、手续费等）
-- 显示资金流向和链上信息
-- 展示审批流程进度
-- 支持多签审批（可选）
-
-### 安装
-
-```bash
-npm install @cregis-cdk/openplatform-webkit
-```
-
-### 快速开始
+### 数据类型
 
 ```typescript
-import { openTransferTaskDetailDialog } from '@cregis-cdk/openplatform-webkit';
-import type { TransferTaskDetailData } from '@cregis-cdk/openplatform-webkit';
-
-// 准备任务数据（通常从后端 API 获取）
-const taskData: TransferTaskDetailData = {
-  taskId: '#TRX-8829',
-  status: 'pending',
-  amount: '10000',
-  coin: 'USDT',
-  network: 'Ethereum',
-  from: {
-    name: 'Corporate Treasury',
-    address: '0x1234...abcd',
-    type: 'account',
-  },
-  to: {
-    name: 'Vendor Payment',
-    address: '0xabcd...1234',
-    type: 'external',
-  },
-  meta: {
-    unit: 'Everypay-Treasury',
-    createdAt: '2024-01-15 10:30:00',
-    expiresIn: '24h',
-  },
-  approvalFlow: [
-    {
-      name: 'Manager Approval',
-      status: 'completed',
-      actor: 'john@company.com',
-      timestamp: '2024-01-15 10:35:00',
-    },
-    {
-      name: 'CFO Approval',
-      status: 'current',
-    },
-    {
-      name: 'Final Confirmation',
-      status: 'pending',
-    },
-  ],
+type AuthorizationResult = {
+  status: 'success' | 'error' | 'cancelled';
+  authorizeId?: string; // status === 'success' 时为业务接口可用的 authorizeId
+  error?: SDKError;     // status === 'error' 时为错误信息
 };
 
-// 打开弹窗
-const dialog = openTransferTaskDetailDialog(taskData, {
-  title: 'Review Transfer',
-  className: 'my-custom-dialog',
-  onClose: () => {
-    console.log('Dialog closed');
-  },
-});
+interface SDKError {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+interface SDKEvent {
+  uuid?: string;
+  type:
+    | 'ready'
+    | 'error'
+    | 'close'
+    | 'authorization_started'
+    | 'authorization_succeed'
+    | 'authorization_failed'
+    | 'message_received';
+  data?: unknown;
+  error?: SDKError;
+  timestamp?: number;
+}
+
+interface TokenInfo {
+  accessToken: string;
+  expiresAt: number;
+  tokenType: string;
+}
 ```
 
-### TransferTaskDetailData 类型
+### TransferTaskDetailDialog
+
+嵌入式的转账任务详情弹窗，用于在第三方应用中展示 Cregis 托管平台的审批任务详情；当任务处于 `wait_for_sign` 且提供 `signParams` 时，底部会显示操作栏（Reject / Sign），点击 Sign 会通过 SealX 完成签名并回调结果。
+
+#### 导入
 
 ```typescript
-interface TransferTaskDetailData {
-  taskId: string;                              // 任务 ID，如 '#TRX-8829'
-  status: 'pending' | 'approved' | 'rejected' | 'wait_for_sign';
-  amount: string;                               // 转账金额
-  coin: string;                                 // 币种，如 'USDT'、'BTC'
-  network: string;                              // 网络，如 'Ethereum'、'Bitcoin'
-  contractAddress?: string;                    // 合约地址（代币场景）
-  from: TransferParty | TransferParty[];       // 付款方（单笔或批量）
-  to: TransferParty | TransferParty[];           // 收款方（单笔或批量）
-  proposal?: string;                            // 备注/说明
-  meta: TransferTaskMeta;                       // 元信息
-  approvalFlow: ApprovalStep[];                 // 审批流程
-}
-
-interface TransferParty {
-  name: string;                                 // 名称
-  alias?: string;                               // 别名
-  id?: string;                                  // 身份 ID
-  address: string;                              // 钱包地址
-  type?: 'account' | 'external';               // 类型
-  avatarLetter?: string;                        // 头像字母
-  travelRule?: TravelRuleItem;                   // Travel Rule 信息
-}
-
-interface TravelRuleItem {
-  name: string;                                 // VASPs 名称
-  country: string;                              // 国家
-  verified: boolean;                            // 是否验证
-  vasp?: string;                                // VASP 代码
-}
-
-interface TransferTaskMeta {
-  unit: string;                                 // 财务单元名称
-  createdAt: string;                            // 创建时间
-  expiresIn: string;                           // 过期时间
-}
-
-interface ApprovalStep {
-  name: string;                                 // 审批步骤名称
-  status: 'completed' | 'current' | 'pending'; // 状态
-  actor?: string;                               // 审批人
-  actorAvatar?: string;                         // 审批人头像
-  timestamp?: string;                           // 审批时间
-  note?: string;                                // 审批备注
-}
+import {
+  openTransferTaskDetailDialog,
+  TransferTaskDetailDialog,
+} from '@cregis-cdk/openplatform-webkit';
+import type {
+  TransferTaskDetailData,
+  TransferTaskDetailDialogOptions,
+  SignParams,
+  SignResult,
+} from '@cregis-cdk/openplatform-webkit';
 ```
 
-### TransferTaskDetailDialogOptions
-
-```typescript
-interface TransferTaskDetailDialogOptions {
-  title?: string;       // 弹窗标题，默认 'Review Task'
-  className?: string;   // 自定义 CSS 类名
-  onClose?: () => void; // 关闭回调
-}
-```
-
-### 组件 API
-
-#### 构造函数
-
-```typescript
-const dialog = new TransferTaskDetailDialog(options?: TransferTaskDetailDialogOptions)
-```
+#### 选项 `TransferTaskDetailDialogOptions`
 
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `title` | `string` | 否 | 弹窗标题，默认 'Review Task' |
-| `className` | `string` | 否 | 自定义 CSS 类名 |
-| `onClose` | `() => void` | 否 | 关闭回调函数 |
+| `title` | `string` | 否 | 弹窗标题，默认 `'Review Task'` |
+| `className` | `string` | 否 | 追加到弹窗容器上的自定义 CSS 类名 |
+| `onClose` | `() => void` | 否 | 弹窗关闭时回调（含点击关闭按钮、点击遮罩、按 Esc） |
+| `onSign` | `(result: SignResult) => void` | 否 | 签名成功回调：`{ taskId, signature }`（`taskId` 原样取自 `data.taskId`；传给 SealX 的 `taskId` 会自动去掉 `#` 前缀） |
+| `onReject` | `(taskId: string) => void` | 否 | 点击 Reject 回调（`taskId` 原样取自 `data.taskId`，如 `#TRX-8829`） |
+| `onSignError` | `(error: Error) => void` | 否 | 签名失败回调（含 SealX 返回空签名的情况） |
 
-#### 公开方法
-
-| 方法 | 说明 |
-|------|------|
-| `open(data: TransferTaskDetailData)` | 打开弹窗并展示任务详情 |
-| `close()` | 关闭弹窗 |
-| `destroy()` | 销毁弹窗实例（关闭后不可再打开） |
-
-#### 便捷函数
+#### 实例方法
 
 ```typescript
-const dialog = openTransferTaskDetailDialog(
-  data: TransferTaskDetailData,
-  options?: TransferTaskDetailDialogOptions
-): TransferTaskDetailDialog
+const dialog = new TransferTaskDetailDialog(options); // options 可省略
+dialog.open(data);   // 打开弹窗并渲染任务详情
+dialog.close();      // 关闭弹窗并触发 onClose
+dialog.destroy();    // 销毁实例；销毁后再调用 open 会抛出 "Dialog has been destroyed"
 ```
 
-### 状态配置
-
-组件内置了状态显示配置：
+便捷函数（推荐）：
 
 ```typescript
-const StatusConfig = {
-  pending: {
-    label: 'Pending',
-    className: 'bg-gray-50 text-gray-700 border-gray-100',
-    dotClass: 'bg-gray-400',
+const dialog = openTransferTaskDetailDialog(taskData, options = {});
+```
+
+#### 任务数据 `TransferTaskDetailData`
+
+```typescript
+interface TransferTaskDetailData {
+  taskId: string;                                  // 任务 ID，可带 '#'，如 '#TRX-8829'
+  status: 'pending' | 'approved' | 'rejected' | 'wait_for_sign';
+  amount: string;                                  // 转账金额
+  coin: string;                                    // 币种，如 'USDT'
+  network: string;                                 // 网络，如 'Ethereum'
+  contractAddress?: string;                        // 合约地址（代币场景）
+  from: TransferParty;                             // 付款方（单个）
+  to: TransferParty | TransferParty[];             // 收款方；数组长度 > 1 时进入多收款人视图
+  proposal?: string;                               // 备注/说明
+  meta: { unit: string; createdAt: string; expiresIn: string };
+  approvalFlow: ApprovalStep[];
+  signParams?: SignParams;                         // 提供后且 status 为 'wait_for_sign' 时显示操作栏
+}
+
+interface TransferParty {
+  name: string;
+  address: string;
+  alias?: string;
+  id?: string;
+  type?: 'account' | 'external';
+  avatarLetter?: string;
+  travelRule?: TravelRuleItem;
+}
+
+interface TravelRuleItem {
+  name: string;
+  country: string;
+  verified: boolean;
+  vasp?: string;
+}
+
+interface ApprovalStep {
+  name: string;
+  status: 'completed' | 'current' | 'pending';
+  actor?: string;
+  actorAvatar?: string;
+  timestamp?: string;
+  note?: string;
+}
+
+interface SignParams {
+  signContent: string;              // EIP-712 signContent JSON 字符串（组件会 JSON.parse）
+  taskType: string;                 // 任务类型，如 'orders'
+  command: string;                  // 签名命令，如 'transfer'
+  validUntilTime: string;           // 过期时间戳字符串
+  signContentKeyMapping?: string;   // 字段名映射 JSON 字符串（作为 layout.keysMapStr）
+}
+
+interface SignResult {
+  taskId: string;
+  signature: string;
+}
+```
+
+- 状态标签由组件内置：`pending` → Pending，`wait_for_sign` → Wait for Sign，`approved` → Approved，`rejected` → Rejected（未导出 `StatusConfig` / `getStatusDisplay`）。
+- 多收款人视图会额外读取每个收款人上的运行时可选字段 `txid`、`country`、`amount`（这些字段未在 `TransferParty` 类型中声明）；单收款人视图忽略它们。
+- 组件会注入自身样式（`transfer-task-dialog-*` 前缀的 class，如 `.transfer-task-dialog-overlay`、`.transfer-task-dialog-container`、`.transfer-task-dialog-amount-value`），可通过 `className` 配合你自己的 CSS 覆盖。
+
+#### 完整示例（含签名流程）
+
+```typescript
+import {
+  openTransferTaskDetailDialog,
+  type TransferTaskDetailData,
+} from '@cregis-cdk/openplatform-webkit';
+
+// 数据通常来自你的后端（例如把 Node SDK listTasks / getTaskDetail 的结果映射为下面的结构）
+const taskData: TransferTaskDetailData = {
+  taskId: '#TRX-8829',
+  status: 'wait_for_sign',
+  amount: '50,000.00',
+  coin: 'USDT',
+  network: 'Ethereum',
+  from: {
+    name: 'Payment Account',
+    address: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F',
+    type: 'account',
   },
-  wait_for_sign: {
-    label: 'Wait for Sign',
-    className: 'bg-amber-50 text-amber-700 border-amber-100',
-    dotClass: 'bg-amber-500 animate-pulse',
+  to: [
+    {
+      name: 'Creative Solutions Ltd',
+      address: '0x89a4238f5e2bD89aB4c3f9aB8C9D7E6F5A4B3C2D',
+      type: 'external',
+    },
+  ],
+  proposal: 'Payment for Q3 marketing services',
+  meta: {
+    unit: 'Everypay',
+    createdAt: 'Today, 10:30 AM',
+    expiresIn: '23h 50m',
   },
-  approved: {
-    label: 'Approved',
-    className: 'bg-green-50 text-green-700 border-green-100',
-    dotClass: 'bg-green-500',
-  },
-  rejected: {
-    label: 'Rejected',
-    className: 'bg-red-50 text-red-700 border-red-100',
-    dotClass: 'bg-red-500',
+  approvalFlow: [
+    { name: 'Initiated', status: 'completed', actor: 'John Doe', timestamp: 'Today, 10:30 AM' },
+    { name: 'Awaiting Approval', status: 'current', actor: 'You', note: 'Threshold: 2 of 3 admins' },
+    { name: 'Execution', status: 'pending' },
+  ],
+  // 仅在 status === 'wait_for_sign' 且提供 signParams 时才显示 Reject / Sign 操作栏
+  signParams: {
+    signContent: JSON.stringify({ message: { taskId: 'TRX-8829', amount: '50000.00' } }),
+    taskType: 'orders',
+    command: 'transfer',
+    validUntilTime: String(Date.now() + 86400000),
+    signContentKeyMapping: JSON.stringify({ 'message.taskId': 'Task ID' }),
   },
 };
-```
 
-### 样式自定义
-
-#### CSS Class 列表
-
-| Class 名称 | 说明 |
-|-----------|------|
-| `.transfer-task-dialog-overlay` | 全屏遮罩层 |
-| `.transfer-task-dialog-container` | 弹窗容器 |
-| `.transfer-task-dialog-header` | 头部区域 |
-| `.transfer-task-dialog-title` | 标题文字 |
-| `.transfer-task-dialog-status-badge` | 状态标签 |
-| `.transfer-task-dialog-content` | 内容区域 |
-| `.transfer-task-dialog-card` | 信息卡片 |
-| `.transfer-task-dialog-amount-box` | 金额展示区 |
-| `.transfer-task-dialog-amount-value` | 金额数字 |
-| `.transfer-task-dialog-party-card` | 交易方卡片 |
-| `.transfer-task-dialog-party-address` | 钱包地址 |
-| `.transfer-task-dialog-travel-rule` | Travel Rule 区域 |
-| `.transfer-task-dialog-approval-flow` | 审批流程区 |
-| `.transfer-task-dialog-approval-step` | 审批步骤 |
-
-#### 自定义示例
-
-```css
-/* 自定义弹窗样式 */
-.my-custom-dialog .transfer-task-dialog-container {
-  border-radius: 16px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-}
-
-/* 自定义金额样式 */
-.my-custom-dialog .transfer-task-dialog-amount-value {
-  font-size: 32px;
-  font-weight: 700;
-  color: #1a1a1a;
-}
-```
-
-```typescript
-openTransferTaskDetailDialog(taskData, {
+const dialog = openTransferTaskDetailDialog(taskData, {
+  title: 'Review Transfer Task',
   className: 'my-custom-dialog',
+  onClose: () => console.log('弹窗已关闭'),
+  onSign: async ({ taskId, signature }) => {
+    // 把签名提交给后端，由后端调用 Node SDK submitTask 完成审批
+    await fetch('/api/task/sign', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId, signature }),
+    });
+  },
+  onReject: async (taskId) => {
+    await fetch('/api/task/reject', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ taskId }),
+    });
+  },
+  onSignError: (error) => console.error('签名失败:', error.message),
 });
 ```
 
-### 端到端集成示例
-
-以下示例展示如何将 Node.js SDK 后端与 Web SDK 前端配合使用：
-
-#### 1. 后端：创建 Payout 并获取任务信息
+对应的后端流程（Node.js SDK）：
 
 ```typescript
 import { CregisSDK } from '@cregis-cdk/openplatform-node';
 
-// 初始化后端 SDK
-const sdk = new CregisSDK({
-  baseUrl: 'https://api.cregis.com',
+const client = new CregisSDK({
+  baseUrl: 'https://custody-sit.cregis.ae/openplatform',
   appId: process.env.APP_ID!,
   appSecret: process.env.APP_SECRET!,
 });
 
-// 创建 Payout（触发审批流程）
-const payout = await sdk.createPayout(authorizeId, {
-  unitId: 123,                                // 来自 createTreasuryUnit 的 id
-  payTo: [{ address: '0xabcd...', amount: '10000' }],
-  coinId: 'USDT',
-  network: 'Ethereum',
-  merchantType: 'payment',
+// 1. 发起出金，返回审批任务
+const task = await client.createPayout(authorizeId, {
+  unitId: 80,
+  fromAccountId: 1001,
+  payTo: [{ to: '0x89a4238f5e2bD89aB4c3f9aB8C9D7E6F5A4B3C2D', amount: 50000 }],
+  coinId: 'CLCC',
+  network: 'ethereum-sepolia',
+  merchantType: 'NON_FINANCIAL_CORPORATE',
+  operation: 'payout',
+  orderId: 'ORDER-20261225-001', // 业务订单号，对应 getTaskDetail 的 businessId
 });
 
-// 查询任务详情
-const taskId = payout.orderId; // 作为 taskId 使用
-
-// 返回任务信息给前端
-res.json({
-  taskId: taskId,
-  unitId: payout.unitId,
-  // ... 其他必要信息
+// 2. 查询任务详情（返回 WCCIPCmdAuditTask[]），按你的展示需要映射为 TransferTaskDetailData
+const tasks = await client.getTaskDetail(authorizeId, {
+  businessId: 'ORDER-20261225-001',
+  taskType: 'orders',
 });
-```
 
-#### 2. 前端：展示 TransferTaskDetailDialog
-
-```typescript
-import { openTransferTaskDetailDialog } from '@cregis-cdk/openplatform-webkit';
-
-// 从后端获取任务数据
-const response = await fetch('/api/get-task-details', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ taskId, unitId }),
-});
-const { taskId, amount, coin, network, ... } = await response.json();
-
-// 构建 TransferTaskDetailData
-const taskData = {
-  taskId: `#TRX-${taskId}`,
-  status: 'pending',
-  amount,
-  coin,
-  network,
-  from: { name: 'Corporate Treasury', address: '0x1234...', type: 'account' },
-  to: { name: 'Vendor', address: '0xabcd...', type: 'external' },
-  meta: {
-    unit: 'Everypay-Treasury',
-    createdAt: new Date().toISOString(),
-    expiresIn: '24h',
-  },
-  approvalFlow: [
-    { name: 'Manager Approval', status: 'completed', actor: 'manager@company.com' },
-    { name: 'CFO Approval', status: 'current' },
-    { name: 'Final Confirmation', status: 'pending' },
-  ],
-};
-
-// 打开弹窗
-const dialog = openTransferTaskDetailDialog(taskData, {
-  onClose: () => {
-    console.log('User closed the dialog');
-  },
+// 3. 用户在弹出的弹窗中签名后，提交签名完成审批
+await client.submitTask(authorizeId, task.taskId, {
+  confirmed: true,
+  signatures: { 'signer-address': ['<signature>'] },
 });
 ```
 
-#### 3. 后端：用户确认后提交审批
+## 安全机制
 
-```typescript
-// 后端接收用户的确认操作
-app.post('/api/submit-task', async (req, res) => {
-  const { taskId, confirmed, signatures } = req.body;
-
-  const result = await sdk.submitTask(authorizeId, taskId, {
-    confirmed,      // true = 确认，false = 拒绝
-    signatures,     // 签名信息
-  });
-
-  res.json(result);
-});
-```
+1. **实例 UUID 隔离**：每个 `CregisWebSDK` 实例生成唯一 UUID，通过 `sdkUuid` 查询参数附加到授权 URL；SDK 只接受 `data.uuid === 实例 UUID` 的 `postMessage`，不匹配的消息直接忽略
+2. **来源白名单**：在 `SDKConfig.allowedOrigins` 配置授权页 origin（或调用 `setAllowedOrigins`），SDK 会拒绝非白名单 origin 的消息；未配置时接受任意来源，属于向后兼容行为，生产环境必须配置
+3. **窗口来源校验**：`window` 模式额外校验 `event.source === targetWindow`
+4. **生命周期清理**：授权结束（成功 / 失败 / 取消 / 超时）后立即移除 `message` 监听并关闭弹层；`destroy()` 会清理所有待处理 Promise、监听和资源
+5. **密钥不落前端**：`appId` / `appSecret` 由后端持有并用于换取 `authorizeUrl`；授权 URL 由后端返回，SDK 只追加 `sdkUuid`
+6. **授权记录由 Custody 生成**：`authorizeId` 是 Custody 内部调用网关 `oauth/verify` 生成的授权记录 ID；Web SDK 不返回 `oauthToken` / `state`，开发者也不要自行调用 `oauth/verify`
 
 ## 常见问题
 
-### Q: 授权页面无法显示？
+### Q: 授权页无法显示 / 空白？
 
-检查以下配置：
-1. `authUrl` 是否正确指向授权页面
-2. `container` 元素是否存在
-3. 浏览器控制台是否有错误信息
+1. 确认 `authorizeUrl` 来自后端接口，且与当前环境匹配（本地 / SIT / 生产不要混用）
+2. 确认 `container` 已传入且对应元素存在（构造时缺失会抛 `INVALID_CONTAINER`）
+3. `popup` 模式检查授权页是否允许被 iframe 嵌入（`X-Frame-Options` / CSP `frame-ancestors`）；`tab` / `window` 模式检查浏览器是否拦截弹出窗口
+4. 打开 `debug: true` 查看控制台的消息与来源校验日志
 
-### Q: 授权成功后如何获取授权信息？
+### Q: 授权成功后如何获取、使用 `authorizeId`？
 
-授权成功后，授权页面会返回 `authorizeId`。它由 Custody 内部调用网关 `/api/thirdparty/oauth/verify` 生成，直接作为后续业务接口的 `authorizationId` 使用，**不需要**（也不能）由开发者调用 `oauth/verify`。
+`openAuthorization` 的返回值（`result.authorizeId`）以及 `onAuthorizationComplete({ authorizeId })` 中的 `authorizeId` 就是业务接口需要的 `authorizationId`。它已经由 Custody 内部完成授权记录写入，你的后端保存后即可在后续请求中使用，**不需要也不能**调用 `/api/thirdparty/oauth/verify`。跨环境混用 `authorizeId`、`appSecret` 会导致 `40102`、`40301`、`400103` 等错误。
 
 ### Q: 如何选择打开模式？
 
-- `popup`: 默认模式，适合大多数场景
-- `tab`: 用户体验更好，但需要处理标签页通信
-- `window`: 类似于 tab，但可以自定义窗口大小
+- `popup`（默认）：iframe 弹层，体验集中，适合大多数场景；授权页需要允许被嵌入
+- `tab`：新标签页，适合授权页内容较多、需要完整页面空间的场景；依赖授权页 `postMessage` 回传
+- `window`：独立窗口（600×700），行为类似 `tab`；需要允许弹窗
 
-## 许可证
+### Q: 点击弹层右上角关闭按钮，为什么结果是 `error` 而不是 `cancelled`？
+
+`popup` 模式下关闭按钮会结束授权并返回 `{ status: 'error', error: { code: 'AUTHORIZATION_FAILED', message: 'User cancelled authorization' } }`，同时通过 `onEvent` 发出 `authorization_failed`；只有授权页发送 `close` 消息时才会触发 `onAuthorizationCancelled` 并返回 `{ status: 'cancelled' }`。
+
+### Q: 收到消息但没有触发任何回调？
+
+检查 `allowedOrigins` 是否包含授权页的 origin（协议 + 域名 + 端口，例如 `https://custody-sit.cregis.ae`）；另外授权页在无 opener（用户直接在新标签页打开）时无法 `postMessage`，请使用后端 `callback` 回调方式。所有消息都必须携带与 `sdk.getUUID()` 相同的 `uuid`，否则会被丢弃。
+
+### Q: TransferTaskDetailDialog 的 Reject / Sign 操作栏不显示？
+
+操作栏仅在 `status === 'wait_for_sign'` 且提供了 `signParams` 时渲染。缺少 `signParams` 或状态不是 `wait_for_sign` 时，弹窗只展示详情。
+
+### Q: Web SDK 需要配置 `appId` 或签名吗？
+
+不需要。1.0.5 的 `SDKConfig` 不含 `appId` / `authUrl` 字段，请求签名与 `appSecret` 都在后端完成；前端只负责嵌入授权页和接收 `authorizeId`。
+
+## 环境地址
+
+| 环境 | 网关地址（`baseUrl`） |
+|------|----------------------|
+| 本地 | `http://127.0.0.1:1000` |
+| SIT | `https://custody-sit.cregis.ae/openplatform` |
+| 生产 | `https://custody.cregis.ae/openplatform` |
+
+- `authorizeUrl` 的域名由平台配置（`OPENPLATFORM_AUTH_URL`），生产环境默认 `https://custody.cregis.ae/openplatform/auth`；不要在前端自行拼接或替换域名，直接使用后端返回的 `authorizeUrl`
+- 配置 `allowedOrigins` 时使用授权页的 origin（不含路径），如 `https://custody-sit.cregis.ae` 或 `https://custody.cregis.ae`
+- 不要跨环境混用 `authorizeId`、`appSecret`、baseUrl
+
+## 相关链接
+
+- [Cregis CDK 官网](https://cregis-cdk.github.io)
+- [Cregis CDK GitHub 组织](https://github.com/cregis-cdk)
+- [WebKit SDK 仓库](https://github.com/cregis-cdk/openplatform-webkit)
+- [问题反馈 / Issues](https://github.com/cregis-cdk/openplatform-webkit/issues)
+- [npm 包 `@cregis-cdk/openplatform-webkit`](https://www.npmjs.com/package/@cregis-cdk/openplatform-webkit)
+
+## License
 
 MIT License
