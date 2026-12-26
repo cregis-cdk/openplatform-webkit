@@ -225,7 +225,7 @@ interface SDKConfig {
 | `mode` | `'popup' \| 'tab' \| 'window'` | No | Opening mode; default `'popup'` |
 | `modalStyles` | `{ overlay?: string; modal?: string; closeButton?: string }` | No | Custom CSS text for the modal (applied as `style.cssText`) |
 | `allowedOrigins` | `string[]` | No | `postMessage` origin allowlist (origins such as `https://custody.cregis.ae`). When not configured, any origin is accepted; this exists only for backward compatibility, and **must be configured in production** |
-| `language` | `string` | No | Authorization page language; usually pass the developer-side system language (`zh` / `en`; tags like `zh-CN`, `en-US` are normalized to `zh` / `en`). When opening the authorization page, the SDK writes `language=zh\|en` into the URL (overriding any existing value), and the authorization page makes API requests in that language so error messages match the page language. If omitted, the authorization page detects it itself |
+| `language` | `string` | No | Authorization page language; usually pass the developer-side system language (`zh` / `en`; tags like `zh-CN`, `en-US` are normalized to `zh` / `en`). When opening the authorization page, the SDK writes `language=zh\|en` into the URL (overriding any existing value), and the authorization page makes API requests in that language so error messages match the page language. If omitted, it follows the language written into `authorizeUrl` by the gateway (`oauth/authorizeUrl` adds `language=zh|en` based on the request language); if the URL has none either, the authorization page detects it from local storage / browser language |
 | `onReady` | `(data: { uuid: string }) => void` | No | Authorization page finished initialization and established communication |
 | `onAuthorizationStarted` | `() => void` | No | User started authorization (received the `authorization_started` message) |
 | `onAuthorizationComplete` | `(data: { authorizationId: string }) => void` | No | Authorization succeeded, returns `authorizationId` |
@@ -319,7 +319,7 @@ const sdk = new CregisWebSDK({
 await sdk.openAuthorization(authorizeUrl, { language: 'en' });
 ```
 
-The SDK writes the normalized `language=zh|en` into the opened authorization page URL (replacing any existing `language` param); the authorization page uses it to send `Accept-Language` with its API requests, keeping error messages consistent with the page language. When not configured, the URL is left unchanged and the authorization page detects the language in order from the URL, local storage, and browser language.
+The SDK writes the normalized `language=zh|en` into the opened authorization page URL (replacing any existing `language` param); the authorization page uses it to send `Accept-Language` with its API requests, keeping error messages consistent with the page language. When not configured, `authorizeUrl` is left unchanged (it already contains the `language` written by `oauth/authorizeUrl` from the request language), and the authorization page follows the URL language.
 
 ### Exports
 

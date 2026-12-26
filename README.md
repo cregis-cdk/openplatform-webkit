@@ -225,7 +225,7 @@ interface SDKConfig {
 | `mode` | `'popup' \| 'tab' \| 'window'` | 否 | 打开模式，默认 `'popup'` |
 | `modalStyles` | `{ overlay?: string; modal?: string; closeButton?: string }` | 否 | 自定义弹层的 CSS 文本（会作为 `style.cssText` 应用） |
 | `allowedOrigins` | `string[]` | 否 | `postMessage` 来源白名单（origin，如 `https://custody.cregis.ae`）。未配置时接受任意来源，仅用于向后兼容，**生产环境务必配置** |
-| `language` | `string` | 否 | 授权页语言，通常传开发者侧的系统语言（`zh` / `en`；`zh-CN`、`en-US` 等标签会归一化为 `zh` / `en`）。SDK 打开授权页时把 `language=zh\|en` 写入 URL（覆盖已有值），授权页按该语言请求接口，错误提示与页面语言一致。不传时由授权页自行检测 |
+| `language` | `string` | 否 | 授权页语言，通常传开发者侧的系统语言（`zh` / `en`；`zh-CN`、`en-US` 等标签会归一化为 `zh` / `en`）。SDK 打开授权页时把 `language=zh\|en` 写入 URL（覆盖已有值），授权页按该语言请求接口，错误提示与页面语言一致。不传时跟随 `authorizeUrl` 中网关写入的语言（`oauth/authorizeUrl` 会按请求头语言携带 `language=zh|en`）；URL 中也没有时由授权页按本地存储 / 浏览器语言检测 |
 | `onReady` | `(data: { uuid: string }) => void` | 否 | 授权页初始化完成并建立通信 |
 | `onAuthorizationStarted` | `() => void` | 否 | 用户开始授权（收到 `authorization_started` 消息） |
 | `onAuthorizationComplete` | `(data: { authorizationId: string }) => void` | 否 | 授权成功，返回 `authorizationId` |
@@ -319,7 +319,7 @@ const sdk = new CregisWebSDK({
 await sdk.openAuthorization(authorizeUrl, { language: 'en' });
 ```
 
-SDK 会把归一化后的 `language=zh|en` 写入打开的授权页 URL（若 URL 已有 `language` 会替换）；授权页据此携带 `Accept-Language` 请求接口，错误提示与页面语言保持一致。未配置时保持 URL 原样，由授权页依次按 URL、本地存储、浏览器语言检测。
+SDK 会把归一化后的 `language=zh|en` 写入打开的授权页 URL（若 URL 已有 `language` 会替换）；授权页据此携带 `Accept-Language` 请求接口，错误提示与页面语言保持一致。未配置时保持 `authorizeUrl` 原样（其中已包含 `oauth/authorizeUrl` 按请求语言写入的 `language`），授权页直接按 URL 中的语言展示。
 
 ### 导出项
 
