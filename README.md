@@ -1,3 +1,5 @@
+<p align="center"><a href="./README.en.md">English</a> | 简体中文</p>
+
 # Cregis OpenPlatform WebKit SDK
 
 <p align="center">
