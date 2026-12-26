@@ -52,7 +52,7 @@ The OpenPlatform supports three access modes. **The vault operating environment 
 - Enterprises created through the **third-party platform API** (`merchant/register`) are all of the **SHARED shared TEE type**, with two sharing modes:
   - **Public security domain**: when no independent DEDICATED enterprise provides a TEE environment, the enterprise shares the platform's public TEE security environment.
   - **Private security domain**: when the business service provider (developer) has registered a DEDICATED enterprise in Custody, the enterprises it creates on behalf of merchants share that independent TEE (private security domain).
-- For mode 3, `belongToResourceKey` is injected automatically by the gateway based on the authorization record / app binding; the caller **cannot specify `envMode` / `hostEcode` itself** (the gateway strips these two fields).
+- In mode 3, the environment of hosted enterprises is determined automatically by the host enterprise authorization — no environment parameters are needed.
 - This SDK handles the authorization page: `sdk.openAuthorization(authorizeUrl)` returns `authorizationId` (common to all three modes); for mode 3, enterprise creation on behalf is done server-side via the server SDK calling `registerMerchant`.
 
 ---

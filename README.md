@@ -52,7 +52,7 @@
 - 通过**三方平台接口**（`merchant/register`）创建的企业都是 **SHARED 共享 TEE 类型**，分两种共享模式：
   - **公共安全域**：没有独立的 DEDICATED 企业提供 TEE 环境时，企业共享平台公共 TEE 安全环境。
   - **私有安全域**：业务服务商（开发者）在 Custody 注册了 DEDICATED 企业时，其为商户代建的企业共享该独立 TEE（私有安全域）。
-- 模式 3 的 `belongToResourceKey` 由网关按授权记录 / 应用绑定自动注入，调用方**不能自行指定 `envMode` / `hostEcode`**（网关会剥离这两个字段）。
+- 模式 3 代建企业的环境归属由宿主企业授权自动确定，无需自行传入环境参数。
 - 本 SDK 负责授权页：`sdk.openAuthorization(authorizeUrl)` 返回 `authorizationId`（三种模式通用）；模式 3 的代建企业由服务端 SDK 调用 `registerMerchant` 完成。
 
 ---
