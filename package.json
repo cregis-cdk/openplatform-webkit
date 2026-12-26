@@ -1,6 +1,6 @@
 {
   "name": "@cregis-cdk/openplatform-webkit",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "description": "Cregis OpenPlatform Web SDK - iframe embedded authorization and message communication",
   "repository": {
     "type": "git",

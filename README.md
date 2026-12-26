@@ -21,7 +21,7 @@
   <img src="https://img.shields.io/badge/npm-%40cregis--cdk%2Fopenplatform--webkit-cb3837.svg" alt="npm: @cregis-cdk/openplatform-webkit">
 </p>
 
-**当前版本：1.0.5**
+**当前版本：1.1.0**
 
 ## 简介
 
@@ -67,7 +67,7 @@
 - [配置](#配置)
 - [消息与生命周期](#消息与生命周期)
 - [API Reference](#api-reference)
-  - [CregisWebSDK](#cregiswebsdk)
+  - [CregisCdkWebKit](#cregiswebsdk)
   - [导出项](#导出项)
   - [数据类型](#数据类型)
   - [TransferTaskDetailDialog](#transfertaskdetaildialog)
@@ -130,9 +130,9 @@ const { authorizeUrl } = await client.getAuthorizationUrl({
 前端只需要后端返回的 `authorizeUrl`，**不要**把 `authorizeUrl` 的域名写死，也**不要**在前端保存 `appSecret`。
 
 ```typescript
-import { CregisWebSDK } from '@cregis-cdk/openplatform-webkit';
+import { CregisCdkWebKit } from '@cregis-cdk/openplatform-webkit';
 
-const sdk = new CregisWebSDK({
+const sdk = new CregisCdkWebKit({
   container: '#auth-container',
   mode: 'popup', // 'popup' | 'tab' | 'window'，默认 'popup'
   // 授权页所在 origin；生产环境务必配置，未配置时 SDK 接受任意来源的消息
@@ -274,19 +274,19 @@ interface SDKConfig {
 
 ### postMessage 安全
 
-- **UUID 校验**：每个 `CregisWebSDK` 实例生成唯一 UUID，并通过 `sdkUuid` 查询参数传给授权页；SDK 只处理 `data.uuid === 实例 UUID` 的消息
+- **UUID 校验**：每个 `CregisCdkWebKit` 实例生成唯一 UUID，并通过 `sdkUuid` 查询参数传给授权页；SDK 只处理 `data.uuid === 实例 UUID` 的消息
 - **来源校验**：配置 `allowedOrigins`（或调用 `setAllowedOrigins`）后，只接受白名单 origin 的消息；未配置时会接受任意来源（向后兼容，生产必须配置）
 - **窗口校验**：`window` 模式下额外校验 `event.source === 打开的窗口`
 - **不暴露密钥**：`appSecret` 只存在于你的后端，Web SDK 不参与请求签名
 
 ## API Reference
 
-### CregisWebSDK
+### CregisCdkWebKit
 
 #### 构造函数
 
 ```typescript
-new CregisWebSDK(config: SDKConfig)
+new CregisCdkWebKit(config: SDKConfig)
 ```
 
 初始化时生成实例 UUID，并在 `container` 缺失时抛出 `SDKError`（`code: 'INVALID_CONTAINER'`）。
@@ -310,7 +310,7 @@ new CregisWebSDK(config: SDKConfig)
 
 ```typescript
 // 按宿主系统语言设置授权页语言（zh / en）
-const sdk = new CregisWebSDK({
+const sdk = new CregisCdkWebKit({
   container: '#auth-container',
   language: navigator.language, // 如 'zh-CN' → 'zh'，'en-US' → 'en'
 });
@@ -325,7 +325,7 @@ SDK 会把归一化后的 `language=zh|en` 写入打开的授权页 URL（若 UR
 
 ```typescript
 import {
-  CregisWebSDK,          // 类（也是默认导出）
+  CregisCdkWebKit,          // 类（也是默认导出）
   SDKError,              // 错误类；同时导出 ErrorCodes 常量
   ErrorCodes,
   setAllowedOrigins,     // setAllowedOrigins(origins: string[], uuid?: string): void
@@ -598,7 +598,7 @@ await client.submitTask(authorizationId, task.taskId, {
 
 ## 安全机制
 
-1. **实例 UUID 隔离**：每个 `CregisWebSDK` 实例生成唯一 UUID，通过 `sdkUuid` 查询参数附加到授权 URL；SDK 只接受 `data.uuid === 实例 UUID` 的 `postMessage`，不匹配的消息直接忽略
+1. **实例 UUID 隔离**：每个 `CregisCdkWebKit` 实例生成唯一 UUID，通过 `sdkUuid` 查询参数附加到授权 URL；SDK 只接受 `data.uuid === 实例 UUID` 的 `postMessage`，不匹配的消息直接忽略
 2. **来源白名单**：在 `SDKConfig.allowedOrigins` 配置授权页 origin（或调用 `setAllowedOrigins`），SDK 会拒绝非白名单 origin 的消息；未配置时接受任意来源，属于向后兼容行为，生产环境必须配置
 3. **窗口来源校验**：`window` 模式额外校验 `event.source === targetWindow`
 4. **生命周期清理**：授权结束（成功 / 失败 / 取消 / 超时）后立即移除 `message` 监听并关闭弹层；`destroy()` 会清理所有待处理 Promise、监听和资源
@@ -638,7 +638,7 @@ await client.submitTask(authorizationId, task.taskId, {
 
 ### Q: Web SDK 需要配置 `appId` 或签名吗？
 
-不需要。1.0.5 的 `SDKConfig` 不含 `appId` / `authUrl` 字段，请求签名与 `appSecret` 都在后端完成；前端只负责嵌入授权页和接收 `authorizationId`。
+不需要。1.1.0 的 `SDKConfig` 不含 `appId` / `authUrl` 字段，请求签名与 `appSecret` 都在后端完成；前端只负责嵌入授权页和接收 `authorizationId`。
 
 ## 环境地址
 

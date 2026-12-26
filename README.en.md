@@ -21,7 +21,7 @@
   <img src="https://img.shields.io/badge/npm-%40cregis--cdk%2Fopenplatform--webkit-cb3837.svg" alt="npm: @cregis-cdk/openplatform-webkit">
 </p>
 
-**Current version: 1.0.5**
+**Current version: 1.1.0**
 
 ## Introduction
 
@@ -67,7 +67,7 @@ The OpenPlatform supports three access modes. **The vault operating environment 
 - [Configuration](#configuration)
 - [Messages & Lifecycle](#messages--lifecycle)
 - [API Reference](#api-reference)
-  - [CregisWebSDK](#cregiswebsdk)
+  - [CregisCdkWebKit](#cregiswebsdk)
   - [Exports](#exports)
   - [Data Types](#data-types)
   - [TransferTaskDetailDialog](#transfertaskdetaildialog)
@@ -130,9 +130,9 @@ const { authorizeUrl } = await client.getAuthorizationUrl({
 The frontend only needs the `authorizeUrl` returned by the backend; **do not** hardcode the domain of `authorizeUrl`, and **do not** store `appSecret` on the frontend.
 
 ```typescript
-import { CregisWebSDK } from '@cregis-cdk/openplatform-webkit';
+import { CregisCdkWebKit } from '@cregis-cdk/openplatform-webkit';
 
-const sdk = new CregisWebSDK({
+const sdk = new CregisCdkWebKit({
   container: '#auth-container',
   mode: 'popup', // 'popup' | 'tab' | 'window', default 'popup'
   // Origin of the authorization page; must be configured in production; when not configured, the SDK accepts messages from any origin
@@ -274,19 +274,19 @@ Notes:
 
 ### postMessage Security
 
-- **UUID validation**: each `CregisWebSDK` instance generates a unique UUID and passes it to the authorization page via the `sdkUuid` query parameter; the SDK processes only messages where `data.uuid === instance UUID`
+- **UUID validation**: each `CregisCdkWebKit` instance generates a unique UUID and passes it to the authorization page via the `sdkUuid` query parameter; the SDK processes only messages where `data.uuid === instance UUID`
 - **Origin validation**: after configuring `allowedOrigins` (or calling `setAllowedOrigins`), only messages from allowlisted origins are accepted; when not configured, any origin is accepted (backward compatibility; must be configured in production)
 - **Window validation**: in `window` mode, additionally validates `event.source === the opened window`
 - **No secret exposure**: `appSecret` exists only on your backend; the Web SDK does not participate in request signing
 
 ## API Reference
 
-### CregisWebSDK
+### CregisCdkWebKit
 
 #### Constructor
 
 ```typescript
-new CregisWebSDK(config: SDKConfig)
+new CregisCdkWebKit(config: SDKConfig)
 ```
 
 Generates the instance UUID at initialization and throws `SDKError` (`code: 'INVALID_CONTAINER'`) when `container` is missing.
@@ -310,7 +310,7 @@ Generates the instance UUID at initialization and throws `SDKError` (`code: 'INV
 
 ```typescript
 // Set the authorization page language according to the host system language (zh / en)
-const sdk = new CregisWebSDK({
+const sdk = new CregisCdkWebKit({
   container: '#auth-container',
   language: navigator.language, // e.g. 'zh-CN' → 'zh', 'en-US' → 'en'
 });
@@ -325,7 +325,7 @@ The SDK writes the normalized `language=zh|en` into the opened authorization pag
 
 ```typescript
 import {
-  CregisWebSDK,          // class (also the default export)
+  CregisCdkWebKit,          // class (also the default export)
   SDKError,              // error class; the ErrorCodes constants are also exported
   ErrorCodes,
   setAllowedOrigins,     // setAllowedOrigins(origins: string[], uuid?: string): void
@@ -598,7 +598,7 @@ await client.submitTask(authorizationId, task.taskId, {
 
 ## Security Mechanisms
 
-1. **Instance UUID isolation**: each `CregisWebSDK` instance generates a unique UUID, appended to the authorization URL via the `sdkUuid` query parameter; the SDK accepts only `postMessage` messages where `data.uuid === instance UUID`, and silently ignores non-matching messages
+1. **Instance UUID isolation**: each `CregisCdkWebKit` instance generates a unique UUID, appended to the authorization URL via the `sdkUuid` query parameter; the SDK accepts only `postMessage` messages where `data.uuid === instance UUID`, and silently ignores non-matching messages
 2. **Origin allowlist**: configure the authorization page origin in `SDKConfig.allowedOrigins` (or call `setAllowedOrigins`); the SDK rejects messages from non-allowlisted origins. When not configured, any origin is accepted (backward-compatibility behavior), so it must be configured in production
 3. **Window source validation**: in `window` mode, additionally validates `event.source === targetWindow`
 4. **Lifecycle cleanup**: after authorization ends (success / failure / cancellation / timeout), `message` listeners are removed immediately and the modal is closed; `destroy()` cleans up all pending Promises, listeners, and resources
@@ -638,7 +638,7 @@ The action bar is rendered only when `status === 'wait_for_sign'` and `signParam
 
 ### Q: Does the Web SDK need `appId` or signing configured?
 
-No. The `SDKConfig` in 1.0.5 has no `appId` / `authUrl` fields; request signing and `appSecret` are all handled on the backend; the frontend is only responsible for embedding the authorization page and receiving `authorizationId`.
+No. The `SDKConfig` in 1.1.0 has no `appId` / `authUrl` fields; request signing and `appSecret` are all handled on the backend; the frontend is only responsible for embedding the authorization page and receiving `authorizationId`.
 
 ## Environment Endpoints
 

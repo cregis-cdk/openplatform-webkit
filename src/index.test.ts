@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { CregisWebSDK, setAllowedOrigins, getAllowedOrigins } from './index';
+import { CregisCdkWebKit, setAllowedOrigins, getAllowedOrigins } from './index';
 
-describe('CregisWebSDK', () => {
+describe('CregisCdkWebKit', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -9,25 +9,25 @@ describe('CregisWebSDK', () => {
   describe('constructor', () => {
     it('should throw error when appId is missing', () => {
       expect(() => {
-        new CregisWebSDK({ container: document.body, authUrl: 'https://example.com/auth' } as any);
+        new CregisCdkWebKit({ container: document.body, authUrl: 'https://example.com/auth' } as any);
       }).toThrow();
     });
 
     it('should throw error when authUrl is missing', () => {
       expect(() => {
-        new CregisWebSDK({ appId: 'test-app' } as any);
+        new CregisCdkWebKit({ appId: 'test-app' } as any);
       }).toThrow();
     });
 
     it('should throw error when container is missing', () => {
       expect(() => {
-        new CregisWebSDK({ appId: 'test-app', authUrl: 'https://example.com/auth' } as any);
+        new CregisCdkWebKit({ appId: 'test-app', authUrl: 'https://example.com/auth' } as any);
       }).toThrow();
     });
 
     it('should initialize successfully with valid config', () => {
       const mockContainer = document.createElement('div');
-      const sdk = new CregisWebSDK({
+      const sdk = new CregisCdkWebKit({
         appId: 'test-app-id',
         authUrl: 'https://example.com/auth',
         container: mockContainer,
@@ -39,7 +39,7 @@ describe('CregisWebSDK', () => {
     it('should emit ready event on initialization', () => {
       const onEvent = vi.fn();
       const mockContainer = document.createElement('div');
-      new CregisWebSDK({
+      new CregisCdkWebKit({
         appId: 'test-app-id',
         authUrl: 'https://example.com/auth',
         container: mockContainer,
@@ -57,7 +57,7 @@ describe('CregisWebSDK', () => {
   describe('getToken', () => {
     it('should return null when token is not set', () => {
       const mockContainer = document.createElement('div');
-      const sdk = new CregisWebSDK({
+      const sdk = new CregisCdkWebKit({
         appId: 'test-app-id',
         authUrl: 'https://example.com/auth',
         container: mockContainer,
@@ -70,7 +70,7 @@ describe('CregisWebSDK', () => {
   describe('setToken', () => {
     it('should store token information', () => {
       const mockContainer = document.createElement('div');
-      const sdk = new CregisWebSDK({
+      const sdk = new CregisCdkWebKit({
         appId: 'test-app-id',
         authUrl: 'https://example.com/auth',
         container: mockContainer,
@@ -90,7 +90,7 @@ describe('CregisWebSDK', () => {
   describe('destroy', () => {
     it('should clean up resources', () => {
       const mockContainer = document.createElement('div');
-      const sdk = new CregisWebSDK({
+      const sdk = new CregisCdkWebKit({
         appId: 'test-app-id',
         authUrl: 'https://example.com/auth',
         container: mockContainer,
@@ -108,7 +108,7 @@ describe('CregisWebSDK', () => {
       const mockContainer = document.createElement('div');
       document.body.appendChild(mockContainer);
 
-      const sdk = new CregisWebSDK({
+      const sdk = new CregisCdkWebKit({
         appId: 'test-app-id',
         authUrl: 'https://example.com/auth',
         container: mockContainer,
@@ -166,7 +166,7 @@ describe('CregisWebSDK', () => {
       const mockContainer = document.createElement('div');
       document.body.appendChild(mockContainer);
 
-      const sdk = new CregisWebSDK({
+      const sdk = new CregisCdkWebKit({
         appId: 'test-app-id',
         authUrl: 'https://example.com/auth',
         container: mockContainer,
@@ -207,7 +207,7 @@ describe('CregisWebSDK', () => {
       const mockContainer = document.createElement('div');
       document.body.appendChild(mockContainer);
 
-      const sdk = new CregisWebSDK({
+      const sdk = new CregisCdkWebKit({
         appId: 'test-app-id',
         authUrl: 'https://example.com/auth',
         container: mockContainer,
@@ -269,7 +269,7 @@ describe('Message Handling (Story 1.3)', () => {
     const mockContainer = document.createElement('div');
     document.body.appendChild(mockContainer);
 
-    const sdk = new CregisWebSDK({
+    const sdk = new CregisCdkWebKit({
       appId: 'test-app-id',
       authUrl: 'https://example.com/auth',
       container: mockContainer,
@@ -300,7 +300,7 @@ describe('Message Handling (Story 1.3)', () => {
     document.body.appendChild(mockContainer);
 
     const onEvent = vi.fn();
-    const sdk = new CregisWebSDK({
+    const sdk = new CregisCdkWebKit({
       appId: 'test-app-id',
       authUrl: 'https://example.com/auth',
       container: mockContainer,
@@ -360,7 +360,7 @@ describe('Message Handling (Story 1.3)', () => {
     document.body.appendChild(mockContainer);
 
     const onEvent = vi.fn();
-    const sdk = new CregisWebSDK({
+    const sdk = new CregisCdkWebKit({
       appId: 'test-app-id',
       authUrl: 'https://example.com/auth',
       container: mockContainer,
@@ -422,7 +422,7 @@ describe('Message Handling (Story 1.3)', () => {
     const mockContainer = document.createElement('div');
     document.body.appendChild(mockContainer);
 
-    const sdk = new CregisWebSDK({
+    const sdk = new CregisCdkWebKit({
       appId: 'test-app-id',
       authUrl: 'https://example.com/auth',
       container: mockContainer,
@@ -473,7 +473,7 @@ describe('Message Handling (Story 1.3)', () => {
     const mockContainer = document.createElement('div');
     document.body.appendChild(mockContainer);
 
-    const sdk = new CregisWebSDK({
+    const sdk = new CregisCdkWebKit({
       appId: 'test-app-id',
       authUrl: 'https://example.com/auth',
       container: mockContainer,
@@ -523,7 +523,7 @@ describe('Message Handling (Story 1.3)', () => {
     document.body.appendChild(mockContainer);
 
     const onEvent = vi.fn();
-    const sdk = new CregisWebSDK({
+    const sdk = new CregisCdkWebKit({
       appId: 'test-app-id',
       authUrl: 'https://example.com/auth',
       container: mockContainer,
@@ -579,7 +579,7 @@ describe('Message Handling (Story 1.3)', () => {
     document.body.appendChild(mockContainer);
 
     const onEvent = vi.fn();
-    const sdk = new CregisWebSDK({
+    const sdk = new CregisCdkWebKit({
       appId: 'test-app-id',
       authUrl: 'https://example.com/auth',
       container: mockContainer,
@@ -614,7 +614,7 @@ describe('Message Handling (Story 1.3)', () => {
     const mockContainer = document.createElement('div');
     document.body.appendChild(mockContainer);
 
-    const sdk = new CregisWebSDK({
+    const sdk = new CregisCdkWebKit({
       appId: 'test-app-id',
       authUrl: 'https://example.com/auth',
       container: mockContainer,

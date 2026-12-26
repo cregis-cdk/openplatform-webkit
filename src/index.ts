@@ -131,7 +131,7 @@ export const ErrorCodes = {
 /**
  * Cregis Web SDK class
  */
-export class CregisWebSDK {
+export class CregisCdkWebKit {
     private config: SDKConfig | null = null;
     private initialized = false;
     private iframe: HTMLIFrameElement | null = null;
@@ -705,7 +705,10 @@ class SDKError_class extends Error {
 }
 
 export { SDKError_class as SDKError };
-export default CregisWebSDK;
+export default CregisCdkWebKit;
+
+/** @deprecated use CregisCdkWebKit instead */
+export { CregisCdkWebKit as CregisWebSDK };
 
 // Re-export message module functions
 export { sendToParent, listenFromParent } from './message';

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { CregisWebSDK } from './index';
+import { CregisCdkWebKit } from './index';
 
 const AUTHORIZE_URL = 'https://auth.example.com/authorize?appId=app-1&appToken=jwt-token';
 
@@ -9,7 +9,7 @@ function openedUrl(openSpy: ReturnType<typeof vi.spyOn>): URL {
 }
 
 describe('openAuthorization language', () => {
-    let sdk: CregisWebSDK | null = null;
+    let sdk: CregisCdkWebKit | null = null;
 
     afterEach(() => {
         sdk?.destroy();
@@ -19,7 +19,7 @@ describe('openAuthorization language', () => {
 
     it('writes the normalized config language into the authorize URL', () => {
         const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
-        sdk = new CregisWebSDK({
+        sdk = new CregisCdkWebKit({
             container: document.body,
             mode: 'tab',
             language: 'zh-CN',
@@ -36,7 +36,7 @@ describe('openAuthorization language', () => {
 
     it('normalizes en-US to en', () => {
         const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
-        sdk = new CregisWebSDK({ container: document.body, mode: 'tab', language: 'en-US' });
+        sdk = new CregisCdkWebKit({ container: document.body, mode: 'tab', language: 'en-US' });
 
         void sdk.openAuthorization(AUTHORIZE_URL);
 
@@ -45,7 +45,7 @@ describe('openAuthorization language', () => {
 
     it('overrides a language already present on the authorizeUrl (server-generated)', () => {
         const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
-        sdk = new CregisWebSDK({ container: document.body, mode: 'tab', language: 'en' });
+        sdk = new CregisCdkWebKit({ container: document.body, mode: 'tab', language: 'en' });
 
         void sdk.openAuthorization(`${AUTHORIZE_URL}&language=zh`);
 
@@ -55,7 +55,7 @@ describe('openAuthorization language', () => {
 
     it('lets per-call options override the config language', () => {
         const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
-        sdk = new CregisWebSDK({ container: document.body, mode: 'tab', language: 'zh' });
+        sdk = new CregisCdkWebKit({ container: document.body, mode: 'tab', language: 'zh' });
 
         void sdk.openAuthorization(AUTHORIZE_URL, { language: 'en' });
 
@@ -64,7 +64,7 @@ describe('openAuthorization language', () => {
 
     it('leaves the URL untouched when no language is configured', () => {
         const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
-        sdk = new CregisWebSDK({ container: document.body, mode: 'tab' });
+        sdk = new CregisCdkWebKit({ container: document.body, mode: 'tab' });
 
         void sdk.openAuthorization(AUTHORIZE_URL);
 
@@ -75,7 +75,7 @@ describe('openAuthorization language', () => {
 
     it('ignores unsupported language values', () => {
         const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
-        sdk = new CregisWebSDK({ container: document.body, mode: 'tab', language: 'fr-FR' });
+        sdk = new CregisCdkWebKit({ container: document.body, mode: 'tab', language: 'fr-FR' });
 
         void sdk.openAuthorization(AUTHORIZE_URL);
 
