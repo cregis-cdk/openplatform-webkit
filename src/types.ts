@@ -23,6 +23,14 @@ export interface SDKConfig {
     };
     /** Allowed origins for postMessage validation - optional, defaults to all origins allowed */
     allowedOrigins?: string[];
+    /**
+     * Language for the authorization page (and its API error messages),
+     * e.g. the developer's system language: 'zh' | 'en' (a BCP 47 tag like
+     * 'zh-CN' / 'en-US' is normalized to 'zh' / 'en'). Appended to the
+     * authorize URL as `language=<zh|en>`; per-call `openAuthorization` options
+     * override it. Omit to let the auth page detect the language itself.
+     */
+    language?: string;
     /** Callback when auth page is ready */
     onReady?: (data: { uuid: string }) => void;
     /** Callback when authorization starts */
@@ -78,6 +86,17 @@ export interface AuthorizationResult {
     /** Authorization ID returned by the auth page (created by Custody via the internal oauth/verify call) */
     authorizationId?: string;
     error?: SDKError;
+}
+
+/**
+ * Per-call options for openAuthorization
+ */
+export interface OpenAuthorizationOptions {
+    /**
+     * Language for the authorization page ('zh' | 'en', or a BCP 47 tag like
+     * 'zh-CN' / 'en-US'). Overrides `SDKConfig.language` for this call.
+     */
+    language?: string;
 }
 
 /**

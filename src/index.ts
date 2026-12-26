@@ -9,6 +9,7 @@ import {
     SDKEventType,
     SDKError,
     AuthorizationResult,
+    OpenAuthorizationOptions,
     TokenInfo,
 } from './types';
 
@@ -52,6 +53,18 @@ export function getAllowedOrigins(uuid?: string): string[] {
         }
     }
     return Array.from(ALLOWED_ORIGINS);
+}
+
+/**
+ * Normalize a language tag to the codes shared by the SDK / auth page /
+ * backend: 'zh' | 'en' (e.g. 'zh-CN' / 'en-US' -> 'zh' / 'en').
+ */
+function normalizeLanguage(input?: string): 'zh' | 'en' | null {
+    const raw = (input || '').trim().toLowerCase();
+    if (!raw) return null;
+    if (raw.startsWith('zh')) return 'zh';
+    if (raw.startsWith('en')) return 'en';
+    return null;
 }
 
 /**
@@ -256,6 +269,29 @@ export class CregisWebSDK {
     }
 
     /**
+     * Append / replace the `language` query parameter on the authorizeUrl so
+     * the auth page (which reads it first) uses the same language as the
+     * host page. Language codes are normalized to 'zh' / 'en' (same codes the
+     * backend uses); unknown values leave the URL untouched.
+     */
+    private appendLanguage(url: string, language?: string): string {
+        const normalized = normalizeLanguage(language);
+        if (!normalized) {
+            return url;
+        }
+        const hashIndex = url.indexOf('#');
+        const hash = hashIndex >= 0 ? url.slice(hashIndex) : '';
+        const withoutHash = hashIndex >= 0 ? url.slice(0, hashIndex) : url;
+        const queryIndex = withoutHash.indexOf('?');
+        const base = queryIndex >= 0 ? withoutHash.slice(0, queryIndex) : withoutHash;
+        const params = new URLSearchParams(
+            queryIndex >= 0 ? withoutHash.slice(queryIndex + 1) : '',
+        );
+        params.set('language', normalized);
+        return `${base}?${params.toString()}${hash}`;
+    }
+
+    /**
      * Validate SDK configuration
      */
     private validateConfig(config: SDKConfig): void {
@@ -302,15 +338,21 @@ export class CregisWebSDK {
     /**
      * Open authorization page
      * @param authorizeUrl - Full authorization URL from backend
+     * @param options - Optional per-call options (e.g. `language`)
      *
      * Usage:
      *   // 1. Backend calls getAuthorizationUrl() to get authorizeUrl
      *   // 2. Backend returns authorizeUrl to frontend
      *   // 3. Frontend calls sdk.openAuthorization(authorizeUrl)
      *   sdk.openAuthorization('https://openplatform.../authorize?appId=xxx&appToken=yyy&...')
+     *
+     * The auth page language follows `SDKConfig.language` (or
+     * `options.language`), e.g. the developer's system language: the SDK
+     * appends `language=zh|en` to the opened URL.
      */
     public async openAuthorization(
         authorizeUrl: string,
+        options?: OpenAuthorizationOptions,
     ): Promise<AuthorizationResult> {
         this.checkInitialized();
 
@@ -320,8 +362,11 @@ export class CregisWebSDK {
         this.emitEvent('authorization_started');
 
         try {
-            // Append SDK UUID to authorizeUrl for message validation
-            const fullUrl = this.appendUUID(authorizeUrl);
+            // Apply the requested language, then append SDK UUID for message validation
+            const language = options?.language ?? this.config?.language;
+            const fullUrl = this.appendUUID(
+                this.appendLanguage(authorizeUrl, language),
+            );
 
             // Determine mode: popup, tab, or window
             const mode = this.config?.mode || 'popup';
